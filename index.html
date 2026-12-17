@@ -45,8 +45,8 @@
           VR
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-semibold text-white leading-tight">VR Vision Trainer</h1>
-          <p class="text-xs text-slate-400">Meta Quest 3 • WebXR • RDS &amp; BI/BO</p>
+          <h1 class="text-base sm:text-lg font-semibold text-white leading-tight">VR Vision Trainer v2</h1>
+          <p class="text-xs text-slate-400">Meta Quest 3 • WebXR • 3D-меню • RDS &amp; BI/BO</p>
         </div>
       </div>
 
@@ -107,7 +107,7 @@
           </div>
           <div class="flex items-center gap-2 text-xs">
             <span id="hud-optical-badge" class="px-2.5 py-1 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium">
-              Диспаратность: 600"
+              RDS: 564"
             </span>
             <span id="hud-timer" class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 font-mono">
               00:00
@@ -117,7 +117,7 @@
 
         <!-- Three.js Canvas Box -->
         <div class="relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-2xl">
-          <div id="vr-canvas-wrap" class="canvas-container w-full h-[360px] sm:h-[440px] lg:h-[490px] relative"></div>
+          <div id="vr-canvas-wrap" class="canvas-container w-full h-[360px] sm:h-[440px] lg:h-[510px] relative"></div>
 
           <!-- Eye labels for SBS mode -->
           <div id="sbs-labels" class="pointer-events-none absolute top-3 inset-x-0 flex justify-between px-4 text-[11px] font-medium text-slate-400/90">
@@ -135,8 +135,8 @@
         <div id="rds-action-bar" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-semibold text-white">Определите скрытую фигуру в стереограмме</h2>
-              <p id="rds-prompt-sub" class="text-xs text-slate-400">Используйте кнопки ниже, стрелки клавиатуры или стик контроллера Quest 3.</p>
+              <h2 class="text-sm font-semibold text-white">Определите скрытый объект в стереограмме</h2>
+              <p id="rds-prompt-sub" class="text-xs text-slate-400">Кнопки ниже, стрелки клавиатуры, стик или лазерная указка в VR.</p>
             </div>
             <div class="flex items-center gap-2">
               <button id="btn-rds-peek" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-amber-300 border border-amber-500/30 transition">
@@ -168,7 +168,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-semibold text-white">Управление призменной нагрузкой (BI / BO)</h2>
-              <p class="text-xs text-slate-400">Стрелки ← / → меняют Δ, Пробел — Старт/Пауза. В VR: стик и триггер.</p>
+              <p class="text-xs text-slate-400">Стрелки ← / → меняют Δ, Пробел — Старт/Пауза. В VR: лазерная панель, стик и триггер.</p>
             </div>
             <div class="flex items-center gap-2">
               <span id="verg-direction-pill" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">
@@ -204,23 +204,33 @@
       <aside class="lg:col-span-4 flex flex-col gap-4">
 
         <!-- RDS Settings Panel -->
-        <div id="panel-rds-settings" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-4">
+        <div id="panel-rds-settings" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3.5">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-semibold text-white">Настройки RDS-стереограмм</h3>
             <span id="rds-streak-badge" class="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Серия: 0</span>
           </div>
 
+          <!-- Difficulty Presets -->
+          <div class="grid grid-cols-4 gap-1.5">
+            <button data-preset="easy" type="button" class="rds-preset-btn py-1.5 rounded-lg text-[11px] font-medium bg-slate-950 border border-slate-800 text-slate-300 hover:border-sky-500 transition">Новичок</button>
+            <button data-preset="medium" type="button" class="rds-preset-btn py-1.5 rounded-lg text-[11px] font-medium bg-slate-950 border border-sky-500 text-sky-300 transition">Средний</button>
+            <button data-preset="pro" type="button" class="rds-preset-btn py-1.5 rounded-lg text-[11px] font-medium bg-slate-950 border border-slate-800 text-slate-300 hover:border-sky-500 transition">Профи</button>
+            <button data-preset="hardcore" type="button" class="rds-preset-btn py-1.5 rounded-lg text-[11px] font-medium bg-slate-950 border border-slate-800 text-amber-300 hover:border-amber-500 transition">Хардкор</button>
+          </div>
+
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label for="rds-task-type" class="block text-xs text-slate-400 mb-1">Тип задания</label>
-              <select id="rds-task-type" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <label for="rds-task-type" class="block text-xs text-slate-400 mb-1">Тип объекта</label>
+              <select id="rds-task-type" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
                 <option value="arrows">Стрелка (4 напр.)</option>
+                <option value="landolt">Кольцо Ландольта (C)</option>
+                <option value="quadrants">4 квадранта (TNO)</option>
                 <option value="shapes">Фигура (4 формы)</option>
               </select>
             </div>
             <div>
-              <label for="rds-depth-mode" class="block text-xs text-slate-400 mb-1">Глубина (Диспаратность)</label>
-              <select id="rds-depth-mode" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <label for="rds-depth-mode" class="block text-xs text-slate-400 mb-1">Глубина</label>
+              <select id="rds-depth-mode" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
                 <option value="crossed">Выступает (Ближе)</option>
                 <option value="uncrossed">Углубляется (Дальше)</option>
                 <option value="random">Случайно</option>
@@ -228,16 +238,53 @@
             </div>
           </div>
 
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="rds-dot-size" class="block text-xs text-slate-400 mb-1">Размер зерна</label>
+              <select id="rds-dot-size" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+                <option value="1">1 px (Сверхтонкий)</option>
+                <option value="2" selected>2 px (Стандарт)</option>
+                <option value="4">4 px (Крупный)</option>
+              </select>
+            </div>
+            <div>
+              <label for="rds-exposure" class="block text-xs text-slate-400 mb-1">Время показа</label>
+              <select id="rds-exposure" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+                <option value="0">Без лимита</option>
+                <option value="2000">2.0 сек</option>
+                <option value="1000">1.0 сек</option>
+                <option value="500">0.5 сек (Быстро)</option>
+              </select>
+            </div>
+          </div>
+
           <div>
             <div class="flex justify-between text-xs mb-1">
-              <label for="rds-disparity" class="text-slate-300">Сдвиг (диспаратность)</label>
-              <span id="rds-disparity-val" class="font-mono text-sky-300">6 px (~540")</span>
+              <label for="rds-disparity" class="text-slate-300">Сдвиг (сетка 512 px)</label>
+              <span id="rds-disparity-val" class="font-mono text-sky-300">4 px (~564")</span>
             </div>
-            <input id="rds-disparity" type="range" min="1" max="16" step="1" value="6" class="w-full" />
+            <input id="rds-disparity" type="range" min="1" max="20" step="1" value="4" class="w-full" />
             <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
-              <span>Тонкая (1 px)</span>
-              <span>Средняя (6 px)</span>
-              <span>Лёгкая (16 px)</span>
+              <span>Сверхтонкий (1 px)</span>
+              <span>Средний (4 px)</span>
+              <span>Лёгкий (20 px)</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="rds-correlation" class="text-slate-300">Корреляция</label>
+                <span id="rds-correlation-val" class="font-mono text-slate-300">100%</span>
+              </div>
+              <input id="rds-correlation" type="range" min="40" max="100" step="5" value="100" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="rds-shape-scale" class="text-slate-300">Размер фигуры</label>
+                <span id="rds-shape-scale-val" class="font-mono text-slate-300">85%</span>
+              </div>
+              <input id="rds-shape-scale" type="range" min="45" max="100" step="5" value="85" class="w-full" />
             </div>
           </div>
 
@@ -281,7 +328,7 @@
         </div>
 
         <!-- BI/BO Settings Panel -->
-        <div id="panel-vergence-settings" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-4">
+        <div id="panel-vergence-settings" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3.5">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-semibold text-white">Настройки фузии BI / BO</h3>
             <span id="verg-state-badge" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">Ручной</span>
@@ -342,6 +389,23 @@
                 <span id="verg-jump-val" class="font-mono text-slate-300">3 с</span>
               </div>
               <input id="verg-jump-sec" type="range" min="1.5" max="8" step="0.5" value="3" class="w-full" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="verg-jump-bo" class="text-slate-400">Прыжок BO</label>
+                <span id="verg-jump-bo-val" class="font-mono text-sky-300">12 Δ</span>
+              </div>
+              <input id="verg-jump-bo" type="range" min="4" max="30" step="2" value="12" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="verg-jump-bi" class="text-slate-400">Прыжок BI</label>
+                <span id="verg-jump-bi-val" class="font-mono text-emerald-300">6 Δ</span>
+              </div>
+              <input id="verg-jump-bi" type="range" min="2" max="16" step="2" value="6" class="w-full" />
             </div>
           </div>
 
@@ -457,25 +521,25 @@
   <div id="modal-help" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col gap-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-semibold text-white">Как запустить этот HTML на Meta Quest 3</h3>
+        <h3 class="text-base font-semibold text-white">Запуск и управление в Meta Quest 3</h3>
         <button id="btn-close-help" type="button" class="text-slate-400 hover:text-white text-lg leading-none px-2 py-1">&times;</button>
       </div>
       <div class="text-xs sm:text-sm text-slate-300 space-y-3 leading-relaxed">
-        <p>Браузер <strong>Meta Quest Browser</strong> поддерживает настоящий стереоскопический WebXR (раздельный вывод на левый и правый глаз), но требует защищённого соединения (<strong>HTTPS</strong> или <strong>localhost</strong>).</p>
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
-          <div class="font-semibold text-sky-400">Способ 1 (Самый быстрый — HTTPS за 10 секунд)</div>
-          <p class="text-xs text-slate-400">Сохраните этот файл как <code class="text-slate-200">index.html</code> и загрузите на бесплатный хостинг (например, GitHub Pages, Cloudflare Pages или Netlify Drop). Откройте полученную ссылку в Meta Quest Browser и нажмите <strong>«Войти в VR»</strong>.</p>
-        </div>
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
-          <div class="font-semibold text-emerald-400">Способ 2 (Локально с ПК через USB + ADB)</div>
-          <p class="text-xs text-slate-400">Запустите на ПК в папке с файлом: <code class="text-slate-200">python3 -m http.server 8000</code>, затем выполните <code class="text-slate-200">adb reverse tcp:8000 tcp:8000</code> и откройте <code class="text-slate-200">http://localhost:8000/vr_vision_trainer_quest3.html</code> в браузере Quest 3.</p>
+        <div class="bg-slate-950 border border-sky-500/30 rounded-xl p-3 space-y-1.5">
+          <div class="font-semibold text-sky-400">Интерактивное 3D-меню прямо в VR</div>
+          <p class="text-xs text-slate-300">Внутри VR под стимулом находится кликабельная панель настроек. Наведите <strong>лазерный луч любого контроллера</strong> на кнопку на панели и нажмите <strong>Триггер (курок)</strong> — вы можете переключать режимы RDS / BI-BO, сложность, глубину, шум, дистанцию и запускать авто-шаг, не снимая шлем.</p>
         </div>
         <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5">
-          <div class="font-semibold text-amber-300">Управление контроллерами Quest 3 в VR</div>
+          <div class="font-semibold text-amber-300">Быстрые клавиши контроллеров Quest 3</div>
           <ul class="text-xs text-slate-400 list-disc list-inside space-y-1">
-            <li><strong>RDS:</strong> Стик (вверх/вниз/влево/вправо) — выбрать ответ, Триггер — новый стимул.</li>
-            <li><strong>BI / BO:</strong> Стик влево/вправо — изменить Δ, Триггер — зафиксировать Break / Recovery, Кнопка B/Y — сброс к 0Δ.</li>
+            <li><strong>RDS:</strong> Стик (↑ / ↓ / ← / →) — быстрый ответ; Триггер по 3D-панели — настройка параметров.</li>
+            <li><strong>BI / BO:</strong> Стик ← / → — плавно менять Δ; Кнопка A/X — Break / Recovery; Кнопка B/Y — сброс к 0Δ.</li>
+            <li><strong>Боковая кнопка (Grip):</strong> скрыть или показать 3D-панель настроек.</li>
           </ul>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5">
+          <div class="font-semibold text-emerald-400">Обновление на GitHub Pages</div>
+          <p class="text-xs text-slate-400">Замените файл <code class="text-slate-200">index.html</code> в вашем репозитории GitHub и подождите 1–2 минуты. В Meta Quest Browser обновите страницу и нажмите <strong>«Войти в VR»</strong>.</p>
         </div>
       </div>
       <div class="flex justify-end">
@@ -490,46 +554,56 @@
 
       // ===================== STATE =====================
       const STORAGE_KEY = 'vr_vision_trainer_logs_v1';
+      const TEX_SIZE = 512;
 
       const state = {
         activeTab: 'rds', // 'rds' | 'vergence' | 'stats'
         previewMode: 'sbs', // 'sbs' | 'anaglyph' | 'mono'
         soundEnabled: true,
         isVR: false,
+        vrPanelVisible: true,
         sessionSeconds: 0,
 
         // Optical parameters
         distanceM: 2.0,
         planeSizeM: 0.70,
 
-        // RDS state
+        // RDS state (native 512x512 Uint32Array engine)
         rds: {
-          taskType: 'arrows', // 'arrows' | 'shapes'
+          taskType: 'arrows', // 'arrows' | 'landolt' | 'quadrants' | 'shapes'
           depthMode: 'crossed', // 'crossed' | 'uncrossed' | 'random'
-          disparityPx: 6,
-          density: 50,
+          disparityPx: 4, // in 512-px texture units (1..20)
+          dotSize: 2, // 1, 2, or 4 px
+          density: 50, // % white dots
+          correlation: 100, // % binocularly correlated dots (40..100)
+          shapeScale: 85, // % size of hidden shape (45..100)
+          exposureMs: 0, // 0 = unlimited, or 2000 / 1000 / 500 ms
+          hiddenByTimer: false,
           dynamic: false,
           adaptive: true,
           suppression: true,
           peekMask: false,
-          gridSize: 256,
           currentAnswer: 0,
           currentDepthSign: 1, // +1 crossed (closer), -1 uncrossed (farther)
           streak: 0,
           correct: 0,
           total: 0,
           bestArcsec: null,
-          lastDynamicUpdate: 0
+          lastDynamicUpdate: 0,
+          lastFeedbackText: '',
+          lastFeedbackGood: true
         },
 
         // BI/BO Vergence state
         vergence: {
-          direction: 'BO', // 'BO' (convergence, >0) | 'BI' (divergence, <0)
+          direction: 'BO', // 'BO' (>0) | 'BI' (<0)
           protocol: 'smooth', // 'smooth' | 'jump' | 'manual'
           target: 'rings', // 'rings' | 'rds-fuse' | 'vernier'
           pd: 4.0, // signed: positive = BO, negative = BI
           speedPdPerSec: 0.5,
           jumpIntervalSec: 3.0,
+          jumpBoPd: 12,
+          jumpBiPd: 6,
           suppression: true,
           running: false,
           rampPhase: 'increase', // 'increase' | 'recover'
@@ -545,8 +619,12 @@
         logs: []
       };
 
-      const ARROW_LABELS = ['↑ Вверх', '↓ Вниз', '← Влево', '→ Вправо'];
-      const SHAPE_LABELS = ['■ Квадрат', '● Круг', '✚ Крест', '▲ Треугольник'];
+      const CHOICE_LABELS = {
+        arrows: ['↑ Вверх', '↓ Вниз', '← Влево', '→ Вправо'],
+        landolt: ['↑ Разрыв верх', '↓ Разрыв низ', '← Разрыв лево', '→ Разрыв право'],
+        quadrants: ['↖ Верх-лево', '↗ Верх-право', '↙ Низ-лево', '↘ Низ-право'],
+        shapes: ['■ Квадрат', '● Круг', '✚ Крест', '▲ Треугольник']
+      };
 
       // ===================== PERSISTENCE =====================
       function loadLogs() {
@@ -557,7 +635,7 @@
             if (Array.isArray(parsed)) state.logs = parsed;
           }
         } catch (e) {
-          // ignore storage errors in restricted contexts
+          // ignore storage errors
         }
       }
 
@@ -621,24 +699,19 @@
 
       // ===================== OPTICAL MATH =====================
       function calcArcsec(disparityPx) {
-        // Horizontal shift in meters on the stimulus plane
-        const shiftM = (disparityPx / state.rds.gridSize) * state.planeSizeM;
+        const shiftM = (disparityPx / TEX_SIZE) * state.planeSizeM;
         const angleRad = Math.atan(shiftM / Math.max(0.5, state.distanceM));
-        const arcsec = Math.round(angleRad * (180 / Math.PI) * 3600);
-        return arcsec;
+        return Math.max(1, Math.round(angleRad * (180 / Math.PI) * 3600));
       }
 
       function calcPrismShiftMeters(signedPd) {
-        // 1 Prism Diopter = 1 cm displacement at 1 m distance
-        // Total horizontal separation = (pd / 100) * distanceM
-        // Split symmetrically between Left and Right eyes
         return ((signedPd / 100) * state.distanceM) / 2;
       }
 
       // ===================== THREE.JS + WEBXR SETUP =====================
       const wrap = document.getElementById('vr-canvas-wrap');
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x111827);
+      scene.background = new THREE.Color(0x0f172a);
 
       const camera = new THREE.PerspectiveCamera(50, 16 / 10, 0.1, 50);
       camera.position.set(0, 1.6, 0);
@@ -648,13 +721,12 @@
       renderer.xr.enabled = true;
       wrap.appendChild(renderer.domElement);
 
-      // Subtle VR room reference grid for comfortable spatial grounding (Layer 0 = both eyes)
+      // Subtle VR room reference grid (Layer 0 = both eyes)
       const gridFloor = new THREE.GridHelper(12, 24, 0x1e293b, 0x172033);
       gridFloor.position.y = 0;
       gridFloor.layers.set(0);
       scene.add(gridFloor);
 
-      // Subtle horizon ring
       const ringGeo = new THREE.RingGeometry(4.8, 4.83, 64);
       const ringMat = new THREE.MeshBasicMaterial({ color: 0x1e293b, side: THREE.DoubleSide });
       const horizonRing = new THREE.Mesh(ringGeo, ringMat);
@@ -668,8 +740,7 @@
       stimulusGroup.position.set(0, 1.6, -state.distanceM);
       scene.add(stimulusGroup);
 
-      // Dichoptic Canvas Textures (512x512 crisp)
-      const TEX_SIZE = 512;
+      // Dichoptic Canvas Textures (512x512)
       const leftCanvas = document.createElement('canvas');
       leftCanvas.width = TEX_SIZE;
       leftCanvas.height = TEX_SIZE;
@@ -684,6 +755,8 @@
       const rightTex = new THREE.CanvasTexture(rightCanvas);
       leftTex.magFilter = THREE.NearestFilter;
       rightTex.magFilter = THREE.NearestFilter;
+      leftTex.minFilter = THREE.LinearFilter;
+      rightTex.minFilter = THREE.LinearFilter;
 
       const planeGeo = new THREE.PlaneGeometry(1, 1);
 
@@ -711,50 +784,63 @@
       anaMesh.layers.set(3);
       stimulusGroup.add(anaMesh);
 
-      // In-VR Floating HUD below stimulus (Layer 0 = both eyes)
-      const hudCanvas = document.createElement('canvas');
-      hudCanvas.width = 768;
-      hudCanvas.height = 160;
-      const hudCtx = hudCanvas.getContext('2d');
-      const hudTex = new THREE.CanvasTexture(hudCanvas);
-      const hudMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.95, 0.20),
-        new THREE.MeshBasicMaterial({ map: hudTex, transparent: true })
+      // ===================== INTERACTIVE 3D VR CONTROL PANEL =====================
+      const PANEL_W = 1024;
+      const PANEL_H = 420;
+      const vrPanelCanvas = document.createElement('canvas');
+      vrPanelCanvas.width = PANEL_W;
+      vrPanelCanvas.height = PANEL_H;
+      const vrPanelCtx = vrPanelCanvas.getContext('2d');
+      const vrPanelTex = new THREE.CanvasTexture(vrPanelCanvas);
+
+      const vrPanelMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.18, 0.48),
+        new THREE.MeshBasicMaterial({ map: vrPanelTex, transparent: true })
       );
-      hudMesh.position.set(0, -0.58, 0.05);
-      hudMesh.layers.set(0);
-      stimulusGroup.add(hudMesh);
+      vrPanelMesh.position.set(0, 1.02, -1.65);
+      vrPanelMesh.rotation.x = -0.22; // Slight ergonomic tilt upward toward eyes
+      vrPanelMesh.layers.set(0);
+      scene.add(vrPanelMesh);
 
-      function updateVRHud() {
-        hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
-        hudCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-        hudCtx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-        hudCtx.lineWidth = 3;
-        roundRect(hudCtx, 6, 6, hudCanvas.width - 12, hudCanvas.height - 12, 20);
-        hudCtx.fill();
-        hudCtx.stroke();
+      // Laser pointer cursor dot on the VR panel
+      const cursorDot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.011, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      cursorDot.visible = false;
+      cursorDot.layers.set(0);
+      scene.add(cursorDot);
 
-        hudCtx.fillStyle = '#f8fafc';
-        hudCtx.font = 'bold 28px Inter, sans-serif';
-        hudCtx.textAlign = 'center';
+      // Controller Laser Rays
+      const raycaster = new THREE.Raycaster();
+      const tempMatrix = new THREE.Matrix4();
+      const vrControllers = [];
 
-        if (state.activeTab === 'rds') {
-          const arcsec = calcArcsec(state.rds.disparityPx);
-          const depthTxt = state.rds.currentDepthSign > 0 ? 'Выступает (Ближе)' : 'Углубляется (Дальше)';
-          hudCtx.fillText(`RDS  •  ${arcsec}" (${state.rds.disparityPx} px)  •  ${depthTxt}`, hudCanvas.width / 2, 56);
-          hudCtx.fillStyle = '#94a3b8';
-          hudCtx.font = '22px Inter, sans-serif';
-          hudCtx.fillText(`Серия: ${state.rds.streak}   |   Стик: выбрать ответ   |   Триггер: новый стимул`, hudCanvas.width / 2, 108);
-        } else {
-          const absPd = Math.abs(state.vergence.pd).toFixed(1);
-          const dirTxt = state.vergence.pd >= 0 ? 'BO (Конвергенция)' : 'BI (Дивергенция)';
-          hudCtx.fillText(`Фузия  •  ${absPd} Δ  ${dirTxt}`, hudCanvas.width / 2, 56);
-          hudCtx.fillStyle = '#94a3b8';
-          hudCtx.font = '22px Inter, sans-serif';
-          hudCtx.fillText(`Стик ←/→: изменить Δ   |   Триггер: Break/Recovery   |   B: 0Δ`, hudCanvas.width / 2, 108);
+      function setupXRControllers() {
+        for (let i = 0; i < 2; i++) {
+          const ctrl = renderer.xr.getController(i);
+          const lineGeo = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(0, 0, -3.0)
+          ]);
+          const lineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 });
+          const rayLine = new THREE.Line(lineGeo, lineMat);
+          rayLine.layers.set(0);
+          ctrl.add(rayLine);
+          ctrl.layers.set(0);
+
+          ctrl.addEventListener('selectstart', () => {
+            handleVRPanelClick(ctrl);
+          });
+
+          scene.add(ctrl);
+          vrControllers.push(ctrl);
         }
-        hudTex.needsUpdate = true;
       }
+      setupXRControllers();
+
+      let vrPanelButtons = [];
+      let hoveredBtnId = null;
 
       function roundRect(ctx, x, y, w, h, r) {
         ctx.beginPath();
@@ -770,82 +856,429 @@
         ctx.closePath();
       }
 
-      // ===================== STIMULUS GENERATION: RDS =====================
-      function isInsideRdsShape(gx, gy, N, taskType, shapeIndex) {
-        // Normalized coordinates [-1, 1]
-        const nx = (gx / N) * 2 - 1;
-        const ny = (gy / N) * 2 - 1;
+      function drawVRButton(ctx, b) {
+        const isHover = hoveredBtnId === b.id;
+        ctx.fillStyle = isHover ? '#0284c7' : (b.active ? '#0369a1' : (b.bg || '#1e293b'));
+        ctx.strokeStyle = isHover ? '#7dd3fc' : (b.active ? '#38bdf8' : (b.border || '#334155'));
+        ctx.lineWidth = isHover ? 3 : 2;
+        roundRect(ctx, b.x, b.y, b.w, b.h, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = b.color || '#f8fafc';
+        ctx.font = `bold ${b.fontSize || 22}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2);
+      }
+
+      function buildVRPanelButtons() {
+        const btns = [];
+        // Top row: Mode switch + Distance
+        btns.push({ id: 'mode_rds', x: 24, y: 20, w: 190, h: 52, label: 'RDS 3D', active: state.activeTab === 'rds', onClick: () => switchTab('rds') });
+        btns.push({ id: 'mode_verg', x: 226, y: 20, w: 200, h: 52, label: 'Фузия BI/BO', active: state.activeTab === 'vergence', onClick: () => switchTab('vergence') });
+
+        btns.push({
+          id: 'dist_minus', x: 670, y: 20, w: 72, h: 52, label: 'Д−', onClick: () => {
+            state.distanceM = Math.max(1.0, +(state.distanceM - 0.4).toFixed(1));
+            document.getElementById('opt-distance').value = state.distanceM;
+            updateVergencePositions(); updateOpticalUI(); drawVRPanel();
+          }
+        });
+        btns.push({
+          id: 'dist_plus', x: 752, y: 20, w: 72, h: 52, label: 'Д+', onClick: () => {
+            state.distanceM = Math.min(4.0, +(state.distanceM + 0.4).toFixed(1));
+            document.getElementById('opt-distance').value = state.distanceM;
+            updateVergencePositions(); updateOpticalUI(); drawVRPanel();
+          }
+        });
+        btns.push({
+          id: 'size_cycle', x: 836, y: 20, w: 164, h: 52, label: `Разм: ${state.planeSizeM.toFixed(1)}м`, onClick: () => {
+            const sizes = [0.45, 0.70, 0.95, 1.15];
+            const idx = sizes.findIndex(s => Math.abs(s - state.planeSizeM) < 0.08);
+            state.planeSizeM = sizes[(idx + 1) % sizes.length];
+            document.getElementById('opt-size').value = state.planeSizeM;
+            updateVergencePositions(); updateOpticalUI(); drawVRPanel();
+          }
+        });
+
+        if (state.activeTab === 'rds') {
+          // Row 2: RDS Settings
+          btns.push({
+            id: 'rds_disp_m', x: 24, y: 148, w: 110, h: 56, label: 'Сдвиг −', onClick: () => {
+              state.rds.disparityPx = Math.max(1, state.rds.disparityPx - 1);
+              document.getElementById('rds-disparity').value = state.rds.disparityPx;
+              generateRDS(); updateOpticalUI(); drawVRPanel();
+            }
+          });
+          btns.push({
+            id: 'rds_disp_p', x: 144, y: 148, w: 110, h: 56, label: 'Сдвиг +', onClick: () => {
+              state.rds.disparityPx = Math.min(20, state.rds.disparityPx + 1);
+              document.getElementById('rds-disparity').value = state.rds.disparityPx;
+              generateRDS(); updateOpticalUI(); drawVRPanel();
+            }
+          });
+
+          const taskNames = { arrows: 'Стрелки', landolt: 'Кольцо C', quadrants: '4 квадр.', shapes: 'Фигуры' };
+          btns.push({
+            id: 'rds_task', x: 266, y: 148, w: 180, h: 56, label: `Вид: ${taskNames[state.rds.taskType]}`, onClick: () => {
+              const order = ['arrows', 'landolt', 'quadrants', 'shapes'];
+              state.rds.taskType = order[(order.indexOf(state.rds.taskType) + 1) % order.length];
+              document.getElementById('rds-task-type').value = state.rds.taskType;
+              updateRdsStatsUI(); nextRdsTrial();
+            }
+          });
+
+          const depthNames = { crossed: 'Ближе', uncrossed: 'Дальше', random: 'Случ.' };
+          btns.push({
+            id: 'rds_depth', x: 458, y: 148, w: 165, h: 56, label: `Глуб: ${depthNames[state.rds.depthMode]}`, onClick: () => {
+              const order = ['crossed', 'uncrossed', 'random'];
+              state.rds.depthMode = order[(order.indexOf(state.rds.depthMode) + 1) % order.length];
+              document.getElementById('rds-depth-mode').value = state.rds.depthMode;
+              nextRdsTrial();
+            }
+          });
+
+          btns.push({
+            id: 'rds_drds', x: 635, y: 148, w: 175, h: 56, label: `DRDS: ${state.rds.dynamic ? 'ВКЛ' : 'ВЫКЛ'}`, active: state.rds.dynamic, onClick: () => {
+              state.rds.dynamic = !state.rds.dynamic;
+              document.getElementById('rds-dynamic').checked = state.rds.dynamic;
+              drawVRPanel();
+            }
+          });
+
+          btns.push({
+            id: 'rds_corr', x: 822, y: 148, w: 178, h: 56, label: `Шум: ${100 - state.rds.correlation}%`, onClick: () => {
+              const levels = [100, 85, 70, 55];
+              const idx = levels.indexOf(state.rds.correlation);
+              state.rds.correlation = levels[(idx + 1) % levels.length];
+              document.getElementById('rds-correlation').value = state.rds.correlation;
+              generateRDS(); updateOpticalUI(); drawVRPanel();
+            }
+          });
+
+          // Row 3: Presets + New Trial
+          btns.push({ id: 'pre_easy', x: 24, y: 220, w: 165, h: 50, label: 'Новичок', fontSize: 20, onClick: () => applyRdsPreset('easy') });
+          btns.push({ id: 'pre_med', x: 201, y: 220, w: 165, h: 50, label: 'Средний', fontSize: 20, onClick: () => applyRdsPreset('medium') });
+          btns.push({ id: 'pre_pro', x: 378, y: 220, w: 165, h: 50, label: 'Профи', fontSize: 20, onClick: () => applyRdsPreset('pro') });
+          btns.push({ id: 'pre_hard', x: 555, y: 220, w: 185, h: 50, label: 'Хардкор', fontSize: 20, color: '#fcd34d', onClick: () => applyRdsPreset('hardcore') });
+          btns.push({ id: 'rds_new', x: 756, y: 220, w: 244, h: 50, label: 'Новый стимул', fontSize: 20, bg: '#334155', onClick: () => nextRdsTrial() });
+
+          // Row 4: 4 Clickable Answer Buttons in VR
+          const labels = CHOICE_LABELS[state.rds.taskType];
+          const bw = 232;
+          for (let i = 0; i < 4; i++) {
+            btns.push({
+              id: `ans_${i}`,
+              x: 24 + i * (bw + 16),
+              y: 292,
+              w: bw,
+              h: 96,
+              label: labels[i],
+              fontSize: 24,
+              bg: '#172554',
+              border: '#38bdf8',
+              onClick: () => submitRdsAnswer(i)
+            });
+          }
+        } else {
+          // BI/BO VR Panel Controls
+          btns.push({
+            id: 'v_bo', x: 24, y: 148, w: 200, h: 58, label: 'BO (Конверг.)', active: state.vergence.pd >= 0, onClick: () => {
+              setVergencePd(Math.max(2, Math.abs(state.vergence.pd) || 4));
+            }
+          });
+          btns.push({
+            id: 'v_bi', x: 236, y: 148, w: 200, h: 58, label: 'BI (Диверг.)', active: state.vergence.pd < 0, onClick: () => {
+              setVergencePd(-Math.max(2, Math.min(16, Math.abs(state.vergence.pd) || 4)));
+            }
+          });
+
+          const protoNames = { smooth: 'Плавный', jump: 'Прыжки', manual: 'Ручной' };
+          btns.push({
+            id: 'v_proto', x: 450, y: 148, w: 260, h: 58, label: `Режим: ${protoNames[state.vergence.protocol]}`, onClick: () => {
+              const order = ['smooth', 'jump', 'manual'];
+              state.vergence.protocol = order[(order.indexOf(state.vergence.protocol) + 1) % order.length];
+              state.vergence.running = false;
+              document.getElementById('verg-protocol').value = state.vergence.protocol;
+              updateVergenceUI(); drawVRPanel();
+            }
+          });
+
+          const targNames = { rings: 'Кольца', 'rds-fuse': 'RDS+Фуз.', vernier: 'Нониус' };
+          btns.push({
+            id: 'v_targ', x: 724, y: 148, w: 276, h: 58, label: `Мишень: ${targNames[state.vergence.target]}`, onClick: () => {
+              const order = ['rings', 'rds-fuse', 'vernier'];
+              state.vergence.target = order[(order.indexOf(state.vergence.target) + 1) % order.length];
+              document.getElementById('verg-target').value = state.vergence.target;
+              generateVergenceStimulus(); drawVRPanel();
+            }
+          });
+
+          // Row 3: Manual delta steps
+          btns.push({ id: 'v_m2', x: 24, y: 224, w: 145, h: 58, label: '−2.0 Δ', onClick: () => setVergencePd(state.vergence.pd - 2) });
+          btns.push({ id: 'v_m05', x: 181, y: 224, w: 145, h: 58, label: '−0.5 Δ', onClick: () => setVergencePd(state.vergence.pd - 0.5) });
+          btns.push({ id: 'v_0', x: 338, y: 224, w: 140, h: 58, label: '0 Δ', bg: '#334155', onClick: () => setVergencePd(0) });
+          btns.push({ id: 'v_p05', x: 490, y: 224, w: 145, h: 58, label: '+0.5 Δ', onClick: () => setVergencePd(state.vergence.pd + 0.5) });
+          btns.push({ id: 'v_p2', x: 647, y: 224, w: 145, h: 58, label: '+2.0 Δ', onClick: () => setVergencePd(state.vergence.pd + 2) });
+          btns.push({
+            id: 'v_supp', x: 804, y: 224, w: 196, h: 58, label: `L/R: ${state.vergence.suppression ? 'ВКЛ' : 'ВЫКЛ'}`, active: state.vergence.suppression, onClick: () => {
+              state.vergence.suppression = !state.vergence.suppression;
+              document.getElementById('verg-suppression').checked = state.vergence.suppression;
+              generateVergenceStimulus(); drawVRPanel();
+            }
+          });
+
+          // Row 4: Run + Break + Recovery
+          btns.push({
+            id: 'v_run', x: 24, y: 300, w: 310, h: 88, label: state.vergence.running ? '⏸ Пауза' : '▶ Старт авто-шага', fontSize: 24, bg: '#0284c7', border: '#7dd3fc', onClick: () => {
+              if (state.vergence.protocol === 'manual') {
+                state.vergence.protocol = 'smooth';
+                document.getElementById('verg-protocol').value = 'smooth';
+              }
+              state.vergence.running = !state.vergence.running;
+              updateVergenceUI(); drawVRPanel();
+            }
+          });
+          btns.push({ id: 'v_break', x: 354, y: 300, w: 312, h: 88, label: 'Двоится (Break)', fontSize: 24, bg: '#78350f', border: '#fbbf24', color: '#fde68a', onClick: () => recordBreakPoint() });
+          btns.push({ id: 'v_rec', x: 686, y: 300, w: 314, h: 88, label: 'Слилось (Recovery)', fontSize: 24, bg: '#064e3b', border: '#34d399', color: '#a7f3d0', onClick: () => recordRecoveryPoint() });
+        }
+
+        vrPanelButtons = btns;
+      }
+
+      function drawVRPanel() {
+        buildVRPanelButtons();
+        const ctx = vrPanelCtx;
+        ctx.clearRect(0, 0, PANEL_W, PANEL_H);
+
+        // Panel background
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 4;
+        roundRect(ctx, 6, 6, PANEL_W - 12, PANEL_H - 12, 24);
+        ctx.fill();
+        ctx.stroke();
+
+        // Status readout line
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold 26px Inter, sans-serif';
+        if (state.activeTab === 'rds') {
+          const arcsec = calcArcsec(state.rds.disparityPx);
+          const depthTxt = state.rds.currentDepthSign > 0 ? 'Ближе' : 'Дальше';
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillText(`RDS: ${arcsec}" (${state.rds.disparityPx} px) • ${depthTxt} • Дист: ${state.distanceM.toFixed(1)}м`, 28, 110);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = state.rds.lastFeedbackGood ? '#34d399' : '#fb7185';
+          const statusRight = state.rds.lastFeedbackText || `Серия: ${state.rds.streak}`;
+          ctx.fillText(statusRight, PANEL_W - 28, 110);
+        } else {
+          const absPd = Math.abs(state.vergence.pd).toFixed(1);
+          const dirTxt = state.vergence.pd >= 0 ? 'BO (Конвергенция)' : 'BI (Дивергенция)';
+          ctx.fillStyle = state.vergence.pd >= 0 ? '#38bdf8' : '#34d399';
+          ctx.fillText(`Фузия: ${absPd} Δ ${dirTxt} • Дист: ${state.distanceM.toFixed(1)}м`, 28, 110);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillText(`Grip: скрыть панель`, PANEL_W - 28, 110);
+        }
+
+        // Draw buttons
+        for (const b of vrPanelButtons) {
+          drawVRButton(ctx, b);
+        }
+        vrPanelTex.needsUpdate = true;
+      }
+
+      function intersectVRPanel(ctrl) {
+        if (!state.vrPanelVisible) return null;
+        tempMatrix.identity().extractRotation(ctrl.matrixWorld);
+        raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+        raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tempMatrix);
+        const hits = raycaster.intersectObject(vrPanelMesh, false);
+        return hits.length ? hits[0] : null;
+      }
+
+      function findButtonAtUV(uv) {
+        const px = uv.x * PANEL_W;
+        const py = (1 - uv.y) * PANEL_H;
+        for (const b of vrPanelButtons) {
+          if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) {
+            return b;
+          }
+        }
+        return null;
+      }
+
+      function handleVRPanelClick(ctrl) {
+        const hit = intersectVRPanel(ctrl);
+        if (!hit || !hit.uv) return false;
+        const btn = findButtonAtUV(hit.uv);
+        if (btn && btn.onClick) {
+          playTone(540, 0.05, 'sine', 0.06);
+          btn.onClick();
+          return true;
+        }
+        return false;
+      }
+
+      function updateVRPanelHover() {
+        if (!renderer.xr.isPresenting || !state.vrPanelVisible) {
+          cursorDot.visible = false;
+          return;
+        }
+        let foundHover = null;
+        let hitPoint = null;
+        for (const ctrl of vrControllers) {
+          const hit = intersectVRPanel(ctrl);
+          if (hit && hit.uv) {
+            hitPoint = hit.point;
+            const btn = findButtonAtUV(hit.uv);
+            if (btn) foundHover = btn.id;
+            break;
+          }
+        }
+        if (hitPoint) {
+          cursorDot.position.copy(hitPoint);
+          cursorDot.visible = true;
+        } else {
+          cursorDot.visible = false;
+        }
+        if (foundHover !== hoveredBtnId) {
+          hoveredBtnId = foundHover;
+          drawVRPanel();
+        }
+      }
+
+      // ===================== FAST 512x512 Uint32Array RDS GENERATOR =====================
+      // Reusable buffers for zero-GC 90+ FPS DRDS on Quest 3
+      const leftImgData = leftCtx.createImageData(TEX_SIZE, TEX_SIZE);
+      const rightImgData = rightCtx.createImageData(TEX_SIZE, TEX_SIZE);
+      const leftBuf32 = new Uint32Array(leftImgData.data.buffer);
+      const rightBuf32 = new Uint32Array(rightImgData.data.buffer);
+
+      // Little-endian ABGR colors: dark slate #0f172a -> 0xff2a170f, light slate #e2e8f0 -> 0xfff0e8e2
+      const COL_DARK = 0xff2a170f;
+      const COL_LIGHT = 0xfff0e8e2;
+
+      let exposureTimerId = null;
+
+      function isInsideRdsShape(nx, ny, taskType, shapeIndex) {
+        const scale = state.rds.shapeScale / 100;
+        const sx = nx / scale;
+        const sy = ny / scale;
 
         if (taskType === 'arrows') {
-          // Rotate coordinates so arrow points UP in local space
-          let rx = nx;
-          let ry = ny;
-          if (shapeIndex === 1) { rx = nx; ry = -ny; }      // Down
-          else if (shapeIndex === 2) { rx = -ny; ry = nx; } // Left
-          else if (shapeIndex === 3) { rx = ny; ry = -nx; } // Right
+          let rx = sx, ry = sy;
+          if (shapeIndex === 1) { rx = sx; ry = -sy; }
+          else if (shapeIndex === 2) { rx = -sy; ry = sx; }
+          else if (shapeIndex === 3) { rx = sy; ry = -sx; }
 
-          // Arrow head (triangle pointing up: y from -0.52 to 0.02)
           const inHead = (ry >= -0.52 && ry <= 0.02) && (Math.abs(rx) <= (ry + 0.52) * 0.92);
-          // Arrow shaft
           const inShaft = (ry > 0.02 && ry <= 0.50) && (Math.abs(rx) <= 0.16);
           return inHead || inShaft;
+        } else if (taskType === 'landolt') {
+          // Landolt C ring with a 90-degree gap on Up(0), Down(1), Left(2), or Right(3)
+          const r2 = sx * sx + sy * sy;
+          if (r2 < 0.24 * 0.24 || r2 > 0.48 * 0.48) return false;
+          const gapHalf = 0.14;
+          if (shapeIndex === 0 && sy < 0 && Math.abs(sx) < gapHalf) return false; // Up gap
+          if (shapeIndex === 1 && sy > 0 && Math.abs(sx) < gapHalf) return false; // Down gap
+          if (shapeIndex === 2 && sx < 0 && Math.abs(sy) < gapHalf) return false; // Left gap
+          if (shapeIndex === 3 && sx > 0 && Math.abs(sy) < gapHalf) return false; // Right gap
+          return true;
+        } else if (taskType === 'quadrants') {
+          // 4-quadrant TNO style: one quadrant square pops out (0=TL, 1=TR, 2=BL, 3=BR)
+          const cx = (shapeIndex === 0 || shapeIndex === 2) ? -0.30 : 0.30;
+          const cy = (shapeIndex === 0 || shapeIndex === 1) ? -0.30 : 0.30;
+          return Math.abs(sx - cx) <= 0.22 && Math.abs(sy - cy) <= 0.22;
         } else {
           // Shapes: 0=Square, 1=Circle, 2=Cross, 3=Triangle
-          if (shapeIndex === 0) {
-            return Math.abs(nx) <= 0.42 && Math.abs(ny) <= 0.42;
-          } else if (shapeIndex === 1) {
-            return (nx * nx + ny * ny) <= 0.45 * 0.45;
-          } else if (shapeIndex === 2) {
-            const hBar = Math.abs(nx) <= 0.48 && Math.abs(ny) <= 0.16;
-            const vBar = Math.abs(ny) <= 0.48 && Math.abs(nx) <= 0.16;
-            return hBar || vBar;
-          } else {
-            return (ny >= -0.45 && ny <= 0.45) && (Math.abs(nx) <= (ny + 0.45) * 0.58);
+          if (shapeIndex === 0) return Math.abs(sx) <= 0.40 && Math.abs(sy) <= 0.40;
+          if (shapeIndex === 1) return (sx * sx + sy * sy) <= 0.43 * 0.43;
+          if (shapeIndex === 2) {
+            return (Math.abs(sx) <= 0.46 && Math.abs(sy) <= 0.15) || (Math.abs(sy) <= 0.46 && Math.abs(sx) <= 0.15);
+          }
+          return (sy >= -0.44 && sy <= 0.44) && (Math.abs(sx) <= (sy + 0.44) * 0.56);
+        }
+      }
+
+      // Precomputed shape mask for current trial (512x512 Uint8Array)
+      const shapeMask = new Uint8Array(TEX_SIZE * TEX_SIZE);
+
+      function rebuildShapeMask() {
+        const taskType = state.rds.taskType;
+        const ans = state.rds.currentAnswer;
+        for (let y = 0; y < TEX_SIZE; y++) {
+          const ny = (y / TEX_SIZE) * 2 - 1;
+          const row = y * TEX_SIZE;
+          for (let x = 0; x < TEX_SIZE; x++) {
+            const nx = (x / TEX_SIZE) * 2 - 1;
+            shapeMask[row + x] = isInsideRdsShape(nx, ny, taskType, ans) ? 1 : 0;
           }
         }
       }
 
       function generateRDS() {
-        const N = state.rds.gridSize;
-        const cell = TEX_SIZE / N;
+        const dot = state.rds.dotSize; // 1, 2, or 4
         const prob = state.rds.density / 100;
-        const shift = state.rds.disparityPx * state.rds.currentDepthSign;
-        // Crossed disparity (pop-out / closer):
-        // Right eye's target region is shifted LEFT relative to Left eye (or Left shifted RIGHT).
-        // Let's split shift or shift right eye by -shift:
-        // If object is closer, its image on Left Eye is to the RIGHT (+dx), on Right Eye to the LEFT (-dx).
+        const corr = state.rds.correlation / 100;
+        const activeShift = state.rds.hiddenByTimer ? 0 : (state.rds.disparityPx * state.rds.currentDepthSign);
 
-        const bgNoise = new Uint8Array(N * N);
-        const fgNoise = new Uint8Array(N * N);
-        for (let i = 0; i < N * N; i++) {
-          bgNoise[i] = Math.random() < prob ? 1 : 0;
-          fgNoise[i] = Math.random() < prob ? 1 : 0;
-        }
+        const halfL = Math.floor(activeShift / 2);
+        const halfR = activeShift - halfL;
 
-        const leftGrid = new Uint8Array(bgNoise);
-        const rightGrid = new Uint8Array(bgNoise);
-
-        const halfShiftL = Math.floor(shift / 2);
-        const halfShiftR = shift - halfShiftL;
-
-        for (let y = 0; y < N; y++) {
-          for (let x = 0; x < N; x++) {
-            if (isInsideRdsShape(x, y, N, state.rds.taskType, state.rds.currentAnswer)) {
-              const dotVal = fgNoise[y * N + x];
-              const lx = x + halfShiftL;
-              const rx = x - halfShiftR;
-              if (lx >= 0 && lx < N) leftGrid[y * N + lx] = dotVal;
-              if (rx >= 0 && rx < N) rightGrid[y * N + rx] = dotVal;
+        // 1. Fill background noise with dotSize blocks
+        for (let y = 0; y < TEX_SIZE; y += dot) {
+          for (let x = 0; x < TEX_SIZE; x += dot) {
+            const cL = Math.random() < prob ? COL_LIGHT : COL_DARK;
+            const cR = (corr >= 0.999 || Math.random() < corr) ? cL : (Math.random() < prob ? COL_LIGHT : COL_DARK);
+            for (let dy = 0; dy < dot; dy++) {
+              const row = (y + dy) * TEX_SIZE + x;
+              for (let dx = 0; dx < dot; dx++) {
+                leftBuf32[row + dx] = cL;
+                rightBuf32[row + dx] = cR;
+              }
             }
           }
         }
 
-        drawRdsToCtx(leftCtx, leftGrid, N, cell, 'L');
-        drawRdsToCtx(rightCtx, rightGrid, N, cell, 'R');
+        // 2. Overlay shifted foreground stereo shape
+        if (activeShift !== 0) {
+          for (let y = 0; y < TEX_SIZE; y += dot) {
+            const rowBase = y * TEX_SIZE;
+            for (let x = 0; x < TEX_SIZE; x += dot) {
+              if (shapeMask[rowBase + x]) {
+                const cL = Math.random() < prob ? COL_LIGHT : COL_DARK;
+                const cR = (corr >= 0.999 || Math.random() < corr) ? cL : (Math.random() < prob ? COL_LIGHT : COL_DARK);
+                const lx = x + halfL;
+                const rx = x - halfR;
+                for (let dy = 0; dy < dot; dy++) {
+                  const rOff = (y + dy) * TEX_SIZE;
+                  for (let dx = 0; dx < dot; dx++) {
+                    const txL = lx + dx;
+                    const txR = rx + dx;
+                    if (txL >= 0 && txL < TEX_SIZE) leftBuf32[rOff + txL] = cL;
+                    if (txR >= 0 && txR < TEX_SIZE) rightBuf32[rOff + txR] = cR;
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        leftCtx.putImageData(leftImgData, 0, 0);
+        rightCtx.putImageData(rightImgData, 0, 0);
+
+        // Fusion border & suppression markers
+        if (state.rds.suppression) {
+          drawRdsBorder(leftCtx, 'L');
+          drawRdsBorder(rightCtx, 'R');
+        }
 
         if (state.rds.peekMask) {
-          drawMaskOverlay(leftCtx, N, cell);
-          drawMaskOverlay(rightCtx, N, cell);
+          drawMaskOverlay(leftCtx);
+          drawMaskOverlay(rightCtx);
         }
 
         leftTex.needsUpdate = true;
@@ -853,47 +1286,93 @@
         updateAnaglyphComposite(0);
       }
 
-      function drawRdsToCtx(ctx, grid, N, cell, eye) {
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
-
-        ctx.fillStyle = '#e2e8f0';
-        for (let y = 0; y < N; y++) {
-          for (let x = 0; x < N; x++) {
-            if (grid[y * N + x]) {
-              ctx.fillRect(x * cell, y * cell, cell, cell);
-            }
-          }
+      function drawRdsBorder(ctx, eye) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(3, 3, TEX_SIZE - 6, TEX_SIZE - 6);
+        ctx.fillStyle = '#f59e0b';
+        if (eye === 'L') {
+          ctx.fillRect(TEX_SIZE / 2 - 24, 10, 48, 8);
+        } else {
+          ctx.fillRect(TEX_SIZE / 2 - 24, TEX_SIZE - 18, 48, 8);
         }
+      }
 
-        // Fusion border frame (both eyes)
-        if (state.rds.suppression) {
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 6;
-          ctx.strokeRect(3, 3, TEX_SIZE - 6, TEX_SIZE - 6);
-
-          // Suppression check markers: L sees top marker, R sees bottom marker
-          ctx.fillStyle = '#f59e0b';
-          if (eye === 'L') {
-            ctx.fillRect(TEX_SIZE / 2 - 24, 10, 48, 8);
-          } else {
-            ctx.fillRect(TEX_SIZE / 2 - 24, TEX_SIZE - 18, 48, 8);
+      function drawMaskOverlay(ctx) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        for (let y = 0; y < TEX_SIZE; y += 4) {
+          const row = y * TEX_SIZE;
+          for (let x = 0; x < TEX_SIZE; x += 4) {
+            if (shapeMask[row + x]) {
+              ctx.fillRect(x, y, 4, 4);
+            }
           }
         }
       }
 
-      function drawMaskOverlay(ctx, N, cell) {
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
-        for (let y = 0; y < N; y++) {
-          for (let x = 0; x < N; x++) {
-            if (isInsideRdsShape(x, y, N, state.rds.taskType, state.rds.currentAnswer)) {
-              ctx.fillRect(x * cell, y * cell, cell, cell);
-            }
-          }
+      function applyRdsPreset(preset) {
+        document.querySelectorAll('.rds-preset-btn').forEach(b => {
+          const isMe = b.dataset.preset === preset;
+          b.classList.toggle('border-sky-500', isMe && preset !== 'hardcore');
+          b.classList.toggle('text-sky-300', isMe && preset !== 'hardcore');
+          b.classList.toggle('border-amber-500', isMe && preset === 'hardcore');
+          b.classList.toggle('border-slate-800', !isMe);
+        });
+
+        if (preset === 'easy') {
+          state.rds.disparityPx = 10;
+          state.rds.dotSize = 4;
+          state.rds.correlation = 100;
+          state.rds.shapeScale = 100;
+          state.rds.exposureMs = 0;
+          state.rds.dynamic = false;
+          state.rds.depthMode = 'crossed';
+        } else if (preset === 'medium') {
+          state.rds.disparityPx = 4;
+          state.rds.dotSize = 2;
+          state.rds.correlation = 100;
+          state.rds.shapeScale = 85;
+          state.rds.exposureMs = 0;
+          state.rds.dynamic = false;
+          state.rds.depthMode = 'crossed';
+        } else if (preset === 'pro') {
+          state.rds.disparityPx = 2;
+          state.rds.dotSize = 1;
+          state.rds.correlation = 85;
+          state.rds.shapeScale = 70;
+          state.rds.exposureMs = 2000;
+          state.rds.dynamic = true;
+          state.rds.depthMode = 'random';
+        } else if (preset === 'hardcore') {
+          state.rds.disparityPx = 1;
+          state.rds.dotSize = 1;
+          state.rds.correlation = 65;
+          state.rds.shapeScale = 55;
+          state.rds.exposureMs = 1000;
+          state.rds.dynamic = true;
+          state.rds.depthMode = 'random';
+          state.distanceM = 3.2;
+          state.planeSizeM = 0.55;
+          document.getElementById('opt-distance').value = state.distanceM;
+          document.getElementById('opt-size').value = state.planeSizeM;
+          updateVergencePositions();
         }
+
+        document.getElementById('rds-disparity').value = state.rds.disparityPx;
+        document.getElementById('rds-dot-size').value = String(state.rds.dotSize);
+        document.getElementById('rds-correlation').value = state.rds.correlation;
+        document.getElementById('rds-shape-scale').value = state.rds.shapeScale;
+        document.getElementById('rds-exposure').value = String(state.rds.exposureMs);
+        document.getElementById('rds-dynamic').checked = state.rds.dynamic;
+        document.getElementById('rds-depth-mode').value = state.rds.depthMode;
+
+        nextRdsTrial();
       }
 
       function nextRdsTrial() {
+        clearTimeout(exposureTimerId);
+        state.rds.hiddenByTimer = false;
+
         const prev = state.rds.currentAnswer;
         let next = Math.floor(Math.random() * 4);
         if (next === prev) next = (next + 1 + Math.floor(Math.random() * 3)) % 4;
@@ -905,13 +1384,29 @@
 
         state.rds.peekMask = false;
         document.getElementById('btn-rds-peek').textContent = 'Показать маску (2D)';
+
+        rebuildShapeMask();
         generateRDS();
         updateOpticalUI();
-        updateVRHud();
+        drawVRPanel();
+
+        if (state.rds.exposureMs > 0) {
+          exposureTimerId = setTimeout(() => {
+            if (state.activeTab === 'rds') {
+              state.rds.hiddenByTimer = true;
+              generateRDS();
+            }
+          }, state.rds.exposureMs);
+        }
       }
 
+      let lastAnswerTs = 0;
       function submitRdsAnswer(ansIndex) {
         if (state.activeTab !== 'rds') return;
+        const now = performance.now();
+        if (now - lastAnswerTs < 260) return; // Debounce against accidental double-fire
+        lastAnswerTs = now;
+
         const isCorrect = ansIndex === state.rds.currentAnswer;
         state.rds.total += 1;
 
@@ -927,6 +1422,8 @@
             state.rds.bestArcsec = currentArcsec;
           }
 
+          state.rds.lastFeedbackText = `✓ Верно (${currentArcsec}")`;
+          state.rds.lastFeedbackGood = true;
           showTrialFeedback(`Верно! (${currentArcsec}")`, true);
 
           if (state.rds.adaptive && state.rds.streak % 2 === 0 && state.rds.disparityPx > 1) {
@@ -936,25 +1433,28 @@
 
           addLog({
             module: 'RDS',
-            detail: `Верно • ${currentArcsec}" (${state.rds.disparityPx} px)`,
+            detail: `Верно • ${currentArcsec}" (${state.rds.disparityPx} px, корр. ${state.rds.correlation}%)`,
             arcsec: currentArcsec
           });
         } else {
           state.rds.streak = 0;
           playTone(220, 0.18, 'triangle', 0.09);
-          const labels = state.rds.taskType === 'arrows' ? ARROW_LABELS : SHAPE_LABELS;
+          const labels = CHOICE_LABELS[state.rds.taskType];
+          state.rds.lastFeedbackText = `✗ Было: ${labels[state.rds.currentAnswer]}`;
+          state.rds.lastFeedbackGood = false;
           showTrialFeedback(`Ошибка • Было: ${labels[state.rds.currentAnswer]}`, false);
 
-          if (state.rds.adaptive && state.rds.disparityPx < 16) {
+          if (state.rds.adaptive && state.rds.disparityPx < 20) {
             state.rds.disparityPx += 1;
             document.getElementById('rds-disparity').value = state.rds.disparityPx;
           }
         }
 
         updateRdsStatsUI();
+        drawVRPanel();
         setTimeout(() => {
           if (state.activeTab === 'rds') nextRdsTrial();
-        }, 450);
+        }, 420);
       }
 
       let feedbackTimer = null;
@@ -975,31 +1475,39 @@
         const target = state.vergence.target;
 
         if (target === 'rds-fuse') {
-          // Random dot stereo square inside vergence planes
-          const N = 96;
-          const cell = TEX_SIZE / N;
-          const bg = new Uint8Array(N * N);
-          const fg = new Uint8Array(N * N);
-          for (let i = 0; i < N * N; i++) {
-            bg[i] = Math.random() < 0.5 ? 1 : 0;
-            fg[i] = Math.random() < 0.5 ? 1 : 0;
-          }
-          const lGrid = new Uint8Array(bg);
-          const rGrid = new Uint8Array(bg);
-          const shift = 4;
-          for (let y = 0; y < N; y++) {
-            for (let x = 0; x < N; x++) {
-              const nx = (x / N) * 2 - 1;
-              const ny = (y / N) * 2 - 1;
-              if (Math.abs(nx) < 0.35 && Math.abs(ny) < 0.35) {
-                const v = fg[y * N + x];
-                if (x + 2 < N) lGrid[y * N + x + 2] = v;
-                if (x - 2 >= 0) rGrid[y * N + x - 2] = v;
+          const dot = 4;
+          const halfL = 4;
+          const halfR = 4;
+          for (let y = 0; y < TEX_SIZE; y += dot) {
+            for (let x = 0; x < TEX_SIZE; x += dot) {
+              const c = Math.random() < 0.5 ? COL_LIGHT : COL_DARK;
+              for (let dy = 0; dy < dot; dy++) {
+                const r = (y + dy) * TEX_SIZE + x;
+                for (let dx = 0; dx < dot; dx++) {
+                  leftBuf32[r + dx] = c;
+                  rightBuf32[r + dx] = c;
+                }
               }
             }
           }
-          drawRdsToCtx(leftCtx, lGrid, N, cell, 'L');
-          drawRdsToCtx(rightCtx, rGrid, N, cell, 'R');
+          for (let y = 160; y < 352; y += dot) {
+            for (let x = 160; x < 352; x += dot) {
+              const c = Math.random() < 0.5 ? COL_LIGHT : COL_DARK;
+              for (let dy = 0; dy < dot; dy++) {
+                const r = (y + dy) * TEX_SIZE;
+                for (let dx = 0; dx < dot; dx++) {
+                  leftBuf32[r + x + halfL + dx] = c;
+                  rightBuf32[r + x - halfR + dx] = c;
+                }
+              }
+            }
+          }
+          leftCtx.putImageData(leftImgData, 0, 0);
+          rightCtx.putImageData(rightImgData, 0, 0);
+          if (state.vergence.suppression) {
+            drawRdsBorder(leftCtx, 'L');
+            drawRdsBorder(rightCtx, 'R');
+          }
         } else if (target === 'rings') {
           drawRingsToCtx(leftCtx, 'L');
           drawRingsToCtx(rightCtx, 'R');
@@ -1015,7 +1523,6 @@
 
       function drawRingsToCtx(ctx, eye) {
         ctx.clearRect(0, 0, TEX_SIZE, TEX_SIZE);
-        // Subtle dark circular backdrop for clean contrast
         ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
         ctx.beginPath();
         ctx.arc(TEX_SIZE / 2, TEX_SIZE / 2, 230, 0, Math.PI * 2);
@@ -1023,36 +1530,31 @@
 
         const cx = TEX_SIZE / 2;
         const cy = TEX_SIZE / 2;
-        const innerShift = eye === 'L' ? 10 : -10; // Inner ring floats forward in 3D when fused!
+        const innerShift = eye === 'L' ? 10 : -10;
 
-        // Outer ring (plane of screen)
         ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 10;
         ctx.beginPath();
         ctx.arc(cx, cy, 180, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Middle ring (slight depth)
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 8;
         ctx.beginPath();
         ctx.arc(cx + innerShift * 0.5, cy, 115, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Inner ring (stronger stereo float)
         ctx.strokeStyle = '#34d399';
         ctx.lineWidth = 7;
         ctx.beginPath();
         ctx.arc(cx + innerShift, cy, 55, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Central fixation dot
         ctx.fillStyle = '#f8fafc';
         ctx.beginPath();
         ctx.arc(cx + innerShift, cy, 7, 0, Math.PI * 2);
         ctx.fill();
 
-        // Suppression checks (monocular markers)
         if (state.vergence.suppression) {
           ctx.fillStyle = '#fbbf24';
           ctx.font = 'bold 34px Inter, sans-serif';
@@ -1078,18 +1580,15 @@
         const cx = TEX_SIZE / 2;
         const cy = TEX_SIZE / 2;
 
-        // Shared fusion lock frame & horizontal bars
         ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 8;
         ctx.strokeRect(cx - 120, cy - 120, 240, 240);
 
-        // Central dot
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath();
         ctx.arc(cx, cy, 9, 0, Math.PI * 2);
         ctx.fill();
 
-        // Dichoptic Nonius (Vernier) lines: Left sees top & left, Right sees bottom & right
         ctx.strokeStyle = '#34d399';
         ctx.lineWidth = 8;
         ctx.beginPath();
@@ -1121,14 +1620,14 @@
         anaMesh.scale.set(size, size, 1);
         stimulusGroup.position.set(0, 1.6, -state.distanceM);
 
+        // Keep VR panel cleanly below stimulus regardless of stimulus size
+        const panelY = Math.min(1.04, 1.6 - (size / 2) - 0.34);
+        vrPanelMesh.position.set(0, Math.max(0.68, panelY), -Math.min(1.75, state.distanceM - 0.15));
+
         if (state.activeTab === 'vergence') {
-          // BO (positive pd) -> convergence -> Left eye shifts RIGHT (+dx), Right eye shifts LEFT (-dx)
-          // BI (negative pd) -> divergence -> Left eye shifts LEFT (-dx), Right eye shifts RIGHT (+dx)
           const dx = calcPrismShiftMeters(state.vergence.pd);
           leftMesh.position.set(dx, 0, 0);
           rightMesh.position.set(-dx, 0, 0);
-
-          // Approximate pixel shift for 2D anaglyph preview
           const pxShift = Math.round((dx / size) * TEX_SIZE);
           updateAnaglyphComposite(pxShift);
         } else {
@@ -1138,9 +1637,9 @@
         }
       }
 
-      // ===================== ANAGLYPH COMPOSITE (2D PREVIEW) =====================
+      // ===================== ANAGLYPH COMPOSITE (2D PREVIEW ONLY) =====================
       function updateAnaglyphComposite(pxShift) {
-        if (state.previewMode !== "anaglyph") return;
+        if (state.previewMode !== 'anaglyph') return;
         const lData = leftCtx.getImageData(0, 0, TEX_SIZE, TEX_SIZE).data;
         const rData = rightCtx.getImageData(0, 0, TEX_SIZE, TEX_SIZE).data;
         const outImg = anaCtx.createImageData(TEX_SIZE, TEX_SIZE);
@@ -1175,7 +1674,7 @@
         anaTex.needsUpdate = true;
       }
 
-      // ===================== WEBXR SESSION & QUEST 3 CONTROLLERS =====================
+      // ===================== WEBXR SESSION & FIXED DUAL-CONTROLLER POLLING =====================
       const btnEnterVR = document.getElementById('btn-enter-vr');
       const vrBtnLabel = document.getElementById('vr-btn-label');
       const vrDot = document.getElementById('vr-dot');
@@ -1205,7 +1704,7 @@
           return;
         }
         if (!navigator.xr) {
-          showToast('WebXR недоступен в этом браузере. Откройте файл в Meta Quest Browser по HTTPS или нажмите «Запуск на Quest 3».');
+          showToast('WebXR недоступен в этом браузере. Откройте файл в Meta Quest Browser по HTTPS.');
           return;
         }
         try {
@@ -1219,8 +1718,11 @@
           });
           xrSession = session;
           state.isVR = true;
+          state.vrPanelVisible = true;
+          vrPanelMesh.visible = true;
           renderer.xr.setSession(session);
           vrBtnLabel.textContent = 'Выйти из VR';
+          drawVRPanel();
           session.addEventListener('end', () => {
             xrSession = null;
             state.isVR = false;
@@ -1232,56 +1734,73 @@
         }
       }
 
-      // Controller input polling (Quest 3 Touch Plus controllers)
-      let prevTriggerPressed = false;
+      // Aggregated state across both controllers (fixes multi-controller overwrite bug!)
       let prevStickDir = -1;
-      let prevBPressed = false;
+      let prevAButton = false;
+      let prevBButton = false;
+      let prevGripButton = false;
 
       function pollXRControllers(dt) {
         if (!xrSession) return;
+
+        let activeDir = -1;
+        let maxStickX = 0;
+        let anyA = false;
+        let anyB = false;
+        let anyGrip = false;
+
         for (const source of xrSession.inputSources) {
           const gp = source.gamepad;
           if (!gp) continue;
 
-          const trigger = gp.buttons[0] ? gp.buttons[0].pressed : false;
-          const bButton = gp.buttons[5] ? gp.buttons[5].pressed : (gp.buttons[4] ? gp.buttons[4].pressed : false);
+          if (gp.buttons[1] && gp.buttons[1].pressed) anyGrip = true;
+          if (gp.buttons[4] && gp.buttons[4].pressed) anyA = true; // A / X
+          if (gp.buttons[5] && gp.buttons[5].pressed) anyB = true; // B / Y
+
           const axX = gp.axes.length >= 4 ? gp.axes[2] : (gp.axes[0] || 0);
           const axY = gp.axes.length >= 4 ? gp.axes[3] : (gp.axes[1] || 0);
 
-          if (state.activeTab === 'rds') {
-            let dir = -1;
-            if (axY < -0.65) dir = 0;      // Up
-            else if (axY > 0.65) dir = 1;  // Down
-            else if (axX < -0.65) dir = 2; // Left
-            else if (axX > 0.65) dir = 3;  // Right
+          if (Math.abs(axX) > Math.abs(maxStickX)) maxStickX = axX;
 
-            if (dir !== -1 && prevStickDir === -1) {
-              submitRdsAnswer(dir);
-            }
-            prevStickDir = dir;
-
-            if (trigger && !prevTriggerPressed) {
-              nextRdsTrial();
-            }
-          } else if (state.activeTab === 'vergence') {
-            if (Math.abs(axX) > 0.35) {
-              setVergencePd(state.vergence.pd + axX * 4.0 * dt);
-            }
-            if (trigger && !prevTriggerPressed) {
-              if (state.vergence.pendingBreakPd === null) {
-                recordBreakPoint();
-              } else {
-                recordRecoveryPoint();
-              }
-            }
-            if (bButton && !prevBPressed) {
-              setVergencePd(0);
-            }
+          if (activeDir === -1) {
+            if (axY < -0.68) activeDir = 0;      // Up
+            else if (axY > 0.68) activeDir = 1;  // Down
+            else if (axX < -0.68) activeDir = 2; // Left
+            else if (axX > 0.68) activeDir = 3;  // Right
           }
-
-          prevTriggerPressed = trigger;
-          prevBPressed = bButton;
         }
+
+        // Grip toggles 3D VR control panel visibility
+        if (anyGrip && !prevGripButton) {
+          state.vrPanelVisible = !state.vrPanelVisible;
+          vrPanelMesh.visible = state.vrPanelVisible;
+          playTone(440, 0.06, 'sine', 0.05);
+        }
+
+        if (state.activeTab === 'rds') {
+          if (activeDir !== -1 && prevStickDir === -1) {
+            submitRdsAnswer(activeDir);
+          }
+          if (anyB && !prevBButton) {
+            nextRdsTrial();
+          }
+        } else if (state.activeTab === 'vergence') {
+          if (Math.abs(maxStickX) > 0.30) {
+            setVergencePd(state.vergence.pd + maxStickX * 4.5 * dt);
+          }
+          if (anyA && !prevAButton) {
+            if (state.vergence.pendingBreakPd === null) recordBreakPoint();
+            else recordRecoveryPoint();
+          }
+          if (anyB && !prevBButton) {
+            setVergencePd(0);
+          }
+        }
+
+        prevStickDir = activeDir;
+        prevAButton = anyA;
+        prevBButton = anyB;
+        prevGripButton = anyGrip;
       }
 
       // ===================== RENDER LOOP =====================
@@ -1325,7 +1844,7 @@
             if (state.vergence.jumpTimer >= state.vergence.jumpIntervalSec) {
               state.vergence.jumpTimer = 0;
               state.vergence.jumpIsBO = !state.vergence.jumpIsBO;
-              const targetPd = state.vergence.jumpIsBO ? 12.0 : -6.0;
+              const targetPd = state.vergence.jumpIsBO ? state.vergence.jumpBoPd : -state.vergence.jumpBiPd;
               setVergencePd(targetPd);
               playTone(state.vergence.jumpIsBO ? 520 : 380, 0.08, 'sine', 0.06);
             }
@@ -1334,6 +1853,8 @@
 
         if (renderer.xr.isPresenting) {
           pollXRControllers(dt);
+          updateVRPanelHover();
+
           const xrCam = renderer.xr.getCamera(camera);
           if (xrCam && xrCam.cameras && xrCam.cameras.length >= 2) {
             xrCam.cameras[0].layers.enable(0);
@@ -1357,6 +1878,10 @@
         const h = wrap.clientHeight;
         if (w <= 0 || h <= 0) return;
 
+        // Hide the 3D VR control panel in 2D preview so it doesn't clutter desktop (only shown in VR)
+        vrPanelMesh.visible = false;
+        cursorDot.visible = false;
+
         renderer.setScissorTest(false);
         renderer.clear();
 
@@ -1367,7 +1892,6 @@
 
           renderer.setScissorTest(true);
 
-          // Left Eye (Layer 0 + 1)
           renderer.setViewport(0, 0, halfW, h);
           renderer.setScissor(0, 0, halfW, h);
           camera.layers.disableAll();
@@ -1375,7 +1899,6 @@
           camera.layers.enable(1);
           renderer.render(scene, camera);
 
-          // Right Eye (Layer 0 + 2)
           renderer.setViewport(halfW, 0, w - halfW, h);
           renderer.setScissor(halfW, 0, w - halfW, h);
           camera.layers.disableAll();
@@ -1393,7 +1916,6 @@
           camera.layers.enable(3);
           renderer.render(scene, camera);
         } else {
-          // Mono (Left eye)
           camera.aspect = w / h;
           camera.updateProjectionMatrix();
           renderer.setViewport(0, 0, w, h);
@@ -1420,7 +1942,7 @@
         state.vergence.direction = clamped >= 0 ? 'BO' : 'BI';
         updateVergenceUI();
         updateVergencePositions();
-        updateVRHud();
+        drawVRPanel();
       }
 
       function recordBreakPoint() {
@@ -1436,6 +1958,7 @@
 
         showTrialFeedback(`Разрыв (Break): ${absPd} Δ ${dir}`, false);
         updateVergenceUI();
+        drawVRPanel();
       }
 
       function recordRecoveryPoint() {
@@ -1465,6 +1988,7 @@
 
         showTrialFeedback(`Восстановление: ${absPd} Δ ${dir}`, true);
         updateVergenceUI();
+        drawVRPanel();
       }
 
       // ===================== UI SYNC =====================
@@ -1475,6 +1999,8 @@
         const arcsec = calcArcsec(state.rds.disparityPx);
         document.getElementById('rds-disparity-val').textContent = `${state.rds.disparityPx} px (~${arcsec}")`;
         document.getElementById('rds-density-val').textContent = `${state.rds.density}%`;
+        document.getElementById('rds-correlation-val').textContent = `${state.rds.correlation}%`;
+        document.getElementById('rds-shape-scale-val').textContent = `${state.rds.shapeScale}%`;
 
         const badge = document.getElementById('hud-optical-badge');
         if (state.activeTab === 'rds') {
@@ -1493,7 +2019,7 @@
         document.getElementById('rds-stat-acc').textContent = acc;
         document.getElementById('rds-stat-best').textContent = state.rds.bestArcsec !== null ? `${state.rds.bestArcsec}"` : '—';
 
-        const labels = state.rds.taskType === 'arrows' ? ARROW_LABELS : SHAPE_LABELS;
+        const labels = CHOICE_LABELS[state.rds.taskType];
         document.querySelectorAll('.rds-choice-btn').forEach((btn, i) => {
           btn.textContent = labels[i];
         });
@@ -1526,6 +2052,8 @@
 
         document.getElementById('verg-speed-val').textContent = state.vergence.speedPdPerSec.toFixed(1);
         document.getElementById('verg-jump-val').textContent = `${state.vergence.jumpIntervalSec} с`;
+        document.getElementById('verg-jump-bo-val').textContent = `${state.vergence.jumpBoPd} Δ`;
+        document.getElementById('verg-jump-bi-val').textContent = `${state.vergence.jumpBiPd} Δ`;
 
         const runBtn = document.getElementById('btn-verg-run');
         runBtn.textContent = state.vergence.running ? 'Пауза' : 'Запустить авто-шаг';
@@ -1577,7 +2105,6 @@
           `).join('');
         }
 
-        // Update Chart.js
         const vergLogs = state.logs.filter(l => l.dir === 'BO' || l.dir === 'BI').slice(-15);
         const labels = vergLogs.length ? vergLogs.map((l, i) => `#${i + 1} ${l.dir}`) : ['Старт'];
         const breakData = vergLogs.length ? vergLogs.map(l => l.breakPd) : [0];
@@ -1654,15 +2181,17 @@
 
           if (isRds) {
             state.vergence.running = false;
+            rebuildShapeMask();
             generateRDS();
             updateVergencePositions();
             updateRdsStatsUI();
           } else {
+            clearTimeout(exposureTimerId);
             generateVergenceStimulus();
             updateVergenceUI();
           }
           updateOpticalUI();
-          updateVRHud();
+          drawVRPanel();
           handleResize();
         }
       }
@@ -1699,6 +2228,9 @@
       modalHelp.addEventListener('click', (e) => { if (e.target === modalHelp) closeHelp(); });
 
       // RDS Controls
+      document.querySelectorAll('.rds-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyRdsPreset(btn.dataset.preset));
+      });
       document.querySelectorAll('.rds-choice-btn').forEach(btn => {
         btn.addEventListener('click', () => submitRdsAnswer(parseInt(btn.dataset.answer, 10)));
       });
@@ -1717,11 +2249,31 @@
         state.rds.depthMode = e.target.value;
         nextRdsTrial();
       });
+      document.getElementById('rds-dot-size').addEventListener('change', (e) => {
+        state.rds.dotSize = parseInt(e.target.value, 10);
+        generateRDS();
+      });
+      document.getElementById('rds-exposure').addEventListener('change', (e) => {
+        state.rds.exposureMs = parseInt(e.target.value, 10);
+        nextRdsTrial();
+      });
       document.getElementById('rds-disparity').addEventListener('input', (e) => {
         state.rds.disparityPx = parseInt(e.target.value, 10);
         generateRDS();
         updateOpticalUI();
-        updateVRHud();
+        drawVRPanel();
+      });
+      document.getElementById('rds-correlation').addEventListener('input', (e) => {
+        state.rds.correlation = parseInt(e.target.value, 10);
+        generateRDS();
+        updateOpticalUI();
+        drawVRPanel();
+      });
+      document.getElementById('rds-shape-scale').addEventListener('input', (e) => {
+        state.rds.shapeScale = parseInt(e.target.value, 10);
+        rebuildShapeMask();
+        generateRDS();
+        updateOpticalUI();
       });
       document.getElementById('rds-density').addEventListener('input', (e) => {
         state.rds.density = parseInt(e.target.value, 10);
@@ -1730,6 +2282,7 @@
       });
       document.getElementById('rds-dynamic').addEventListener('change', (e) => {
         state.rds.dynamic = e.target.checked;
+        drawVRPanel();
       });
       document.getElementById('rds-adaptive').addEventListener('change', (e) => {
         state.rds.adaptive = e.target.checked;
@@ -1750,10 +2303,12 @@
         state.vergence.protocol = e.target.value;
         state.vergence.running = false;
         updateVergenceUI();
+        drawVRPanel();
       });
       document.getElementById('verg-target').addEventListener('change', (e) => {
         state.vergence.target = e.target.value;
         generateVergenceStimulus();
+        drawVRPanel();
       });
       document.getElementById('verg-pd-slider').addEventListener('input', (e) => {
         setVergencePd(parseFloat(e.target.value));
@@ -1766,9 +2321,18 @@
         state.vergence.jumpIntervalSec = parseFloat(e.target.value);
         updateVergenceUI();
       });
+      document.getElementById('verg-jump-bo').addEventListener('input', (e) => {
+        state.vergence.jumpBoPd = parseInt(e.target.value, 10);
+        updateVergenceUI();
+      });
+      document.getElementById('verg-jump-bi').addEventListener('input', (e) => {
+        state.vergence.jumpBiPd = parseInt(e.target.value, 10);
+        updateVergenceUI();
+      });
       document.getElementById('verg-suppression').addEventListener('change', (e) => {
         state.vergence.suppression = e.target.checked;
         generateVergenceStimulus();
+        drawVRPanel();
       });
 
       document.getElementById('btn-pd-minus-1').addEventListener('click', () => setVergencePd(state.vergence.pd - 1));
@@ -1784,6 +2348,7 @@
         }
         state.vergence.running = !state.vergence.running;
         updateVergenceUI();
+        drawVRPanel();
       });
       document.getElementById('btn-verg-break').addEventListener('click', recordBreakPoint);
       document.getElementById('btn-verg-recovery').addEventListener('click', recordRecoveryPoint);
@@ -1793,13 +2358,13 @@
         state.distanceM = parseFloat(e.target.value);
         updateVergencePositions();
         updateOpticalUI();
-        updateVRHud();
+        drawVRPanel();
       });
       document.getElementById('opt-size').addEventListener('input', (e) => {
         state.planeSizeM = parseFloat(e.target.value);
         updateVergencePositions();
         updateOpticalUI();
-        updateVRHud();
+        drawVRPanel();
       });
 
       // Stats Export / Clear
@@ -1836,6 +2401,7 @@
             e.preventDefault();
             state.vergence.running = !state.vergence.running;
             updateVergenceUI();
+            drawVRPanel();
           }
         }
       });
