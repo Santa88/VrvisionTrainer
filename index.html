@@ -242,9 +242,9 @@
             <div>
               <label for="rds-dot-size" class="block text-xs text-slate-400 mb-1">Размер зерна</label>
               <select id="rds-dot-size" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
-                <option value="1">1 px (Сверхтонкий)</option>
-                <option value="2" selected>2 px (Стандарт)</option>
-                <option value="4">4 px (Крупный)</option>
+                <option value="2">2 px (Мелкий)</option>
+                <option value="4" selected>4 px (Чёткий, без муара)</option>
+                <option value="6">6 px (Крупный)</option>
               </select>
             </div>
             <div>
@@ -573,7 +573,7 @@
           taskType: 'arrows', // 'arrows' | 'landolt' | 'quadrants' | 'shapes'
           depthMode: 'crossed', // 'crossed' | 'uncrossed' | 'random'
           disparityPx: 4, // in 512-px texture units (1..20)
-          dotSize: 2, // 1, 2, or 4 px
+          dotSize: 4, // 2, 4, or 6 px (no moire)
           density: 50, // % white dots
           correlation: 100, // % binocularly correlated dots (40..100)
           shapeScale: 85, // % size of hidden shape (45..100)
@@ -753,10 +753,15 @@
 
       const leftTex = new THREE.CanvasTexture(leftCanvas);
       const rightTex = new THREE.CanvasTexture(rightCanvas);
-      leftTex.magFilter = THREE.NearestFilter;
-      rightTex.magFilter = THREE.NearestFilter;
-      leftTex.minFilter = THREE.LinearFilter;
-      rightTex.minFilter = THREE.LinearFilter;
+      const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4);
+      leftTex.generateMipmaps = true;
+      rightTex.generateMipmaps = true;
+      leftTex.magFilter = THREE.LinearFilter;
+      rightTex.magFilter = THREE.LinearFilter;
+      leftTex.minFilter = THREE.LinearMipmapLinearFilter;
+      rightTex.minFilter = THREE.LinearMipmapLinearFilter;
+      leftTex.anisotropy = maxAniso;
+      rightTex.anisotropy = maxAniso;
 
       const planeGeo = new THREE.PlaneGeometry(1, 1);
 
@@ -1015,12 +1020,12 @@
             }
           });
 
-          // Row 3: Manual delta steps
-          btns.push({ id: 'v_m2', x: 24, y: 224, w: 145, h: 58, label: '−2.0 Δ', onClick: () => setVergencePd(state.vergence.pd - 2) });
-          btns.push({ id: 'v_m05', x: 181, y: 224, w: 145, h: 58, label: '−0.5 Δ', onClick: () => setVergencePd(state.vergence.pd - 0.5) });
-          btns.push({ id: 'v_0', x: 338, y: 224, w: 140, h: 58, label: '0 Δ', bg: '#334155', onClick: () => setVergencePd(0) });
-          btns.push({ id: 'v_p05', x: 490, y: 224, w: 145, h: 58, label: '+0.5 Δ', onClick: () => setVergencePd(state.vergence.pd + 0.5) });
-          btns.push({ id: 'v_p2', x: 647, y: 224, w: 145, h: 58, label: '+2.0 Δ', onClick: () => setVergencePd(state.vergence.pd + 2) });
+          // Row 3: Manual delta steps (+ increases load in active BI/BO direction, - decreases toward 0)
+          btns.push({ id: 'v_m2', x: 24, y: 224, w: 145, h: 58, label: '−2.0 Δ', onClick: () => adjustVergenceMagnitude(-2) });
+          btns.push({ id: 'v_m05', x: 181, y: 224, w: 145, h: 58, label: '−0.5 Δ', onClick: () => adjustVergenceMagnitude(-0.5) });
+          btns.push({ id: 'v_0', x: 338, y: 224, w: 140, h: 58, label: '0 Δ', bg: '#334155', onClick: () => setVergencePd(0, state.vergence.direction) });
+          btns.push({ id: 'v_p05', x: 490, y: 224, w: 145, h: 58, label: '+0.5 Δ', onClick: () => adjustVergenceMagnitude(0.5) });
+          btns.push({ id: 'v_p2', x: 647, y: 224, w: 145, h: 58, label: '+2.0 Δ', onClick: () => adjustVergenceMagnitude(2) });
           btns.push({
             id: 'v_supp', x: 804, y: 224, w: 196, h: 58, label: `L/R: ${state.vergence.suppression ? 'ВКЛ' : 'ВЫКЛ'}`, active: state.vergence.suppression, onClick: () => {
               state.vergence.suppression = !state.vergence.suppression;
@@ -1080,7 +1085,9 @@
           ctx.fillText(`Фузия: ${absPd} Δ ${dirTxt} • Дист: ${state.distanceM.toFixed(1)}м`, 28, 110);
           ctx.textAlign = 'right';
           ctx.fillStyle = '#cbd5e1';
-          ctx.fillText(`Grip: скрыть панель`, PANEL_W - 28, 110);
+          ctx.font = '20px Inter, sans-serif';
+          const gazeHint = state.vergence.direction === 'BI' ? 'Смотрите вдаль «сквозь экран»' : 'Сводите глаза «ближе экрана»';
+          ctx.fillText(gazeHint, PANEL_W - 28, 110);
         }
 
         // Draw buttons
@@ -1157,9 +1164,9 @@
       const leftBuf32 = new Uint32Array(leftImgData.data.buffer);
       const rightBuf32 = new Uint32Array(rightImgData.data.buffer);
 
-      // Little-endian ABGR colors: dark slate #0f172a -> 0xff2a170f, light slate #e2e8f0 -> 0xfff0e8e2
-      const COL_DARK = 0xff2a170f;
-      const COL_LIGHT = 0xfff0e8e2;
+      // Little-endian ABGR colors: soft slate #1e293b -> 0xff3b291e, soft silver #cbd5e1 -> 0xffe1d5cb
+      const COL_DARK = 0xff3b291e;
+      const COL_LIGHT = 0xffe1d5cb;
 
       let exposureTimerId = null;
 
@@ -1233,9 +1240,9 @@
           for (let x = 0; x < TEX_SIZE; x += dot) {
             const cL = Math.random() < prob ? COL_LIGHT : COL_DARK;
             const cR = (corr >= 0.999 || Math.random() < corr) ? cL : (Math.random() < prob ? COL_LIGHT : COL_DARK);
-            for (let dy = 0; dy < dot; dy++) {
+            for (let dy = 0; dy < dot && (y + dy) < TEX_SIZE; dy++) {
               const row = (y + dy) * TEX_SIZE + x;
-              for (let dx = 0; dx < dot; dx++) {
+              for (let dx = 0; dx < dot && (x + dx) < TEX_SIZE; dx++) {
                 leftBuf32[row + dx] = cL;
                 rightBuf32[row + dx] = cR;
               }
@@ -1253,9 +1260,9 @@
                 const cR = (corr >= 0.999 || Math.random() < corr) ? cL : (Math.random() < prob ? COL_LIGHT : COL_DARK);
                 const lx = x + halfL;
                 const rx = x - halfR;
-                for (let dy = 0; dy < dot; dy++) {
+                for (let dy = 0; dy < dot && (y + dy) < TEX_SIZE; dy++) {
                   const rOff = (y + dy) * TEX_SIZE;
-                  for (let dx = 0; dx < dot; dx++) {
+                  for (let dx = 0; dx < dot && (x + dx) < TEX_SIZE; dx++) {
                     const txL = lx + dx;
                     const txR = rx + dx;
                     if (txL >= 0 && txL < TEX_SIZE) leftBuf32[rOff + txL] = cL;
@@ -1321,42 +1328,48 @@
 
         if (preset === 'easy') {
           state.rds.disparityPx = 10;
-          state.rds.dotSize = 4;
+          state.rds.dotSize = 6;
           state.rds.correlation = 100;
           state.rds.shapeScale = 100;
           state.rds.exposureMs = 0;
           state.rds.dynamic = false;
           state.rds.depthMode = 'crossed';
+          state.distanceM = 2.0;
+          state.planeSizeM = 0.75;
         } else if (preset === 'medium') {
           state.rds.disparityPx = 4;
-          state.rds.dotSize = 2;
+          state.rds.dotSize = 4;
           state.rds.correlation = 100;
           state.rds.shapeScale = 85;
           state.rds.exposureMs = 0;
           state.rds.dynamic = false;
           state.rds.depthMode = 'crossed';
+          state.distanceM = 2.0;
+          state.planeSizeM = 0.70;
         } else if (preset === 'pro') {
           state.rds.disparityPx = 2;
-          state.rds.dotSize = 1;
+          state.rds.dotSize = 4;
           state.rds.correlation = 85;
           state.rds.shapeScale = 70;
           state.rds.exposureMs = 2000;
-          state.rds.dynamic = true;
+          state.rds.dynamic = false;
           state.rds.depthMode = 'random';
+          state.distanceM = 2.4;
+          state.planeSizeM = 0.70;
         } else if (preset === 'hardcore') {
           state.rds.disparityPx = 1;
-          state.rds.dotSize = 1;
-          state.rds.correlation = 65;
+          state.rds.dotSize = 2;
+          state.rds.correlation = 70;
           state.rds.shapeScale = 55;
-          state.rds.exposureMs = 1000;
+          state.rds.exposureMs = 1200;
           state.rds.dynamic = true;
           state.rds.depthMode = 'random';
-          state.distanceM = 3.2;
-          state.planeSizeM = 0.55;
-          document.getElementById('opt-distance').value = state.distanceM;
-          document.getElementById('opt-size').value = state.planeSizeM;
-          updateVergencePositions();
+          state.distanceM = 2.6;
+          state.planeSizeM = 0.65;
         }
+        document.getElementById('opt-distance').value = state.distanceM;
+        document.getElementById('opt-size').value = state.planeSizeM;
+        updateVergencePositions();
 
         document.getElementById('rds-disparity').value = state.rds.disparityPx;
         document.getElementById('rds-dot-size').value = String(state.rds.dotSize);
@@ -1530,7 +1543,8 @@
 
         const cx = TEX_SIZE / 2;
         const cy = TEX_SIZE / 2;
-        const innerShift = eye === 'L' ? 10 : -10;
+        const depthDir = state.vergence.direction === 'BI' ? -1 : 1;
+        const innerShift = (eye === 'L' ? 10 : -10) * depthDir;
 
         ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 10;
@@ -1786,7 +1800,10 @@
           }
         } else if (state.activeTab === 'vergence') {
           if (Math.abs(maxStickX) > 0.30) {
-            setVergencePd(state.vergence.pd + maxStickX * 4.5 * dt);
+            const sign = state.vergence.direction === 'BO' ? 1 : -1;
+            const next = state.vergence.pd + sign * maxStickX * 4.5 * dt;
+            if (sign > 0) setVergencePd(Math.max(0, next), 'BO');
+            else setVergencePd(Math.min(0, next), 'BI');
           }
           if (anyA && !prevAButton) {
             if (state.vergence.pendingBreakPd === null) recordBreakPoint();
@@ -1936,13 +1953,27 @@
       }
 
       // ===================== VERGENCE CONTROLS =====================
-      function setVergencePd(val) {
+      function setVergencePd(val, keepDir) {
+        const prevDir = state.vergence.direction;
         const clamped = Math.max(-20, Math.min(40, Math.round(val * 2) / 2));
         state.vergence.pd = clamped;
-        state.vergence.direction = clamped >= 0 ? 'BO' : 'BI';
+        if (clamped > 0) state.vergence.direction = 'BO';
+        else if (clamped < 0) state.vergence.direction = 'BI';
+        else if (keepDir) state.vergence.direction = keepDir;
+        if (prevDir !== state.vergence.direction && state.activeTab === 'vergence' && state.vergence.target === 'rings') {
+          generateVergenceStimulus();
+        }
         updateVergenceUI();
         updateVergencePositions();
         drawVRPanel();
+      }
+
+      function adjustVergenceMagnitude(deltaMag) {
+        const dir = state.vergence.direction;
+        const currentMag = Math.abs(state.vergence.pd);
+        const maxMag = dir === 'BO' ? 40 : 20;
+        const nextMag = Math.max(0, Math.min(maxMag, Math.round((currentMag + deltaMag) * 2) / 2));
+        setVergencePd(dir === 'BO' ? nextMag : -nextMag, dir);
       }
 
       function recordBreakPoint() {
@@ -2028,7 +2059,7 @@
       function updateVergenceUI() {
         const pd = state.vergence.pd;
         const absPd = Math.abs(pd).toFixed(1);
-        const isBO = pd >= 0;
+        const isBO = state.vergence.direction === 'BO';
 
         document.getElementById('verg-pd-slider').value = pd;
         document.getElementById('verg-pd-val').textContent = `${absPd} Δ ${isBO ? 'BO' : 'BI'}`;
@@ -2335,11 +2366,11 @@
         drawVRPanel();
       });
 
-      document.getElementById('btn-pd-minus-1').addEventListener('click', () => setVergencePd(state.vergence.pd - 1));
-      document.getElementById('btn-pd-minus-half').addEventListener('click', () => setVergencePd(state.vergence.pd - 0.5));
-      document.getElementById('btn-pd-zero').addEventListener('click', () => setVergencePd(0));
-      document.getElementById('btn-pd-plus-half').addEventListener('click', () => setVergencePd(state.vergence.pd + 0.5));
-      document.getElementById('btn-pd-plus-1').addEventListener('click', () => setVergencePd(state.vergence.pd + 1));
+      document.getElementById('btn-pd-minus-1').addEventListener('click', () => adjustVergenceMagnitude(-1));
+      document.getElementById('btn-pd-minus-half').addEventListener('click', () => adjustVergenceMagnitude(-0.5));
+      document.getElementById('btn-pd-zero').addEventListener('click', () => setVergencePd(0, state.vergence.direction));
+      document.getElementById('btn-pd-plus-half').addEventListener('click', () => adjustVergenceMagnitude(0.5));
+      document.getElementById('btn-pd-plus-1').addEventListener('click', () => adjustVergenceMagnitude(1));
 
       document.getElementById('btn-verg-run').addEventListener('click', () => {
         if (state.vergence.protocol === 'manual') {
