@@ -1,0 +1,1869 @@
+```html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VR Vision Trainer — RDS и Фузия BI/BO для Meta Quest 3</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+    .canvas-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    .tab-active {
+      background-color: #1e293b;
+      color: #38bdf8;
+      border-color: #38bdf8;
+    }
+    .btn-mode-active {
+      background-color: #0284c7;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 flex items-center justify-center text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/20">
+          VR
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-semibold text-white leading-tight">VR Vision Trainer</h1>
+          <p class="text-xs text-slate-400">Meta Quest 3 • WebXR • RDS &amp; BI/BO</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800" aria-label="Режимы тренировки">
+        <button id="tab-rds" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-transparent transition tab-active">
+          RDS Стереограммы
+        </button>
+        <button id="tab-vergence" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-transparent text-slate-400 hover:text-white transition">
+          Фузия BI / BO
+        </button>
+        <button id="tab-stats" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-transparent text-slate-400 hover:text-white transition">
+          Статистика
+        </button>
+      </nav>
+
+      <!-- Action Controls -->
+      <div class="flex items-center gap-2">
+        <button id="btn-sound" type="button" title="Звуковые сигналы" class="px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 text-xs font-medium transition">
+          Звук: ВКЛ
+        </button>
+        <button id="btn-help" type="button" class="px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 text-xs font-medium transition">
+          Запуск на Quest 3
+        </button>
+        <button id="btn-enter-vr" type="button" class="px-3.5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm transition shadow-lg shadow-sky-500/20 flex items-center gap-1.5">
+          <span id="vr-dot" class="w-2 h-2 rounded-full bg-slate-900"></span>
+          <span id="vr-btn-label">Войти в VR</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-sm text-slate-100 shadow-2xl transition-opacity"></div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5">
+
+    <!-- TRAINING VIEW (RDS + VERGENCE) -->
+    <section id="view-training" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Left/Center: 3D Viewport + Response Controls -->
+      <div class="lg:col-span-8 flex flex-col gap-4">
+
+        <!-- Preview Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2.5">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs text-slate-400 mr-1">Предпросмотр (2D):</span>
+            <button data-preview="sbs" type="button" class="preview-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 hover:text-white transition btn-mode-active">
+              Стереопара (SBS)
+            </button>
+            <button data-preview="anaglyph" type="button" class="preview-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 hover:text-white transition">
+              Анаглиф (R/C)
+            </button>
+            <button data-preview="mono" type="button" class="preview-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 hover:text-white transition">
+              Моно
+            </button>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span id="hud-optical-badge" class="px-2.5 py-1 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium">
+              Диспаратность: 600"
+            </span>
+            <span id="hud-timer" class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 font-mono">
+              00:00
+            </span>
+          </div>
+        </div>
+
+        <!-- Three.js Canvas Box -->
+        <div class="relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-2xl">
+          <div id="vr-canvas-wrap" class="canvas-container w-full h-[360px] sm:h-[440px] lg:h-[490px] relative"></div>
+
+          <!-- Eye labels for SBS mode -->
+          <div id="sbs-labels" class="pointer-events-none absolute top-3 inset-x-0 flex justify-between px-4 text-[11px] font-medium text-slate-400/90">
+            <span class="bg-slate-950/70 px-2 py-0.5 rounded border border-slate-800">Левый глаз (OS)</span>
+            <span class="bg-slate-950/70 px-2 py-0.5 rounded border border-slate-800">Правый глаз (OD)</span>
+          </div>
+
+          <!-- Feedback overlay -->
+          <div id="trial-feedback" class="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+            <span id="trial-feedback-pill" class="hidden px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-lg"></span>
+          </div>
+        </div>
+
+        <!-- RDS Interactive Response Bar -->
+        <div id="rds-action-bar" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Определите скрытую фигуру в стереограмме</h2>
+              <p id="rds-prompt-sub" class="text-xs text-slate-400">Используйте кнопки ниже, стрелки клавиатуры или стик контроллера Quest 3.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-rds-peek" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-amber-300 border border-amber-500/30 transition">
+                Показать маску (2D)
+              </button>
+              <button id="btn-rds-next" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition">
+                Новый стимул
+              </button>
+            </div>
+          </div>
+          <div id="rds-choice-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button data-answer="0" type="button" class="rds-choice-btn py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-sky-600 text-sm font-medium text-white border border-slate-700 hover:border-sky-400 transition">
+              ↑ Вверх
+            </button>
+            <button data-answer="1" type="button" class="rds-choice-btn py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-sky-600 text-sm font-medium text-white border border-slate-700 hover:border-sky-400 transition">
+              ↓ Вниз
+            </button>
+            <button data-answer="2" type="button" class="rds-choice-btn py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-sky-600 text-sm font-medium text-white border border-slate-700 hover:border-sky-400 transition">
+              ← Влево
+            </button>
+            <button data-answer="3" type="button" class="rds-choice-btn py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-sky-600 text-sm font-medium text-white border border-slate-700 hover:border-sky-400 transition">
+              → Вправо
+            </button>
+          </div>
+        </div>
+
+        <!-- BI/BO Interactive Action Bar -->
+        <div id="vergence-action-bar" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Управление призменной нагрузкой (BI / BO)</h2>
+              <p class="text-xs text-slate-400">Стрелки ← / → меняют Δ, Пробел — Старт/Пауза. В VR: стик и триггер.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="verg-direction-pill" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                BO • Конвергенция
+              </span>
+              <span id="verg-pd-big" class="text-lg font-bold font-mono text-white">4.0 Δ</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-pd-minus-1" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold border border-slate-700 transition">−1.0 Δ</button>
+            <button id="btn-pd-minus-half" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold border border-slate-700 transition">−0.5 Δ</button>
+            <button id="btn-pd-zero" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700 transition">0 Δ</button>
+            <button id="btn-pd-plus-half" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold border border-slate-700 transition">+0.5 Δ</button>
+            <button id="btn-pd-plus-1" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold border border-slate-700 transition">+1.0 Δ</button>
+
+            <div class="flex-1"></div>
+
+            <button id="btn-verg-run" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition">
+              Запустить авто-шаг
+            </button>
+            <button id="btn-verg-break" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-semibold text-xs transition">
+              Двоится (Break)
+            </button>
+            <button id="btn-verg-recovery" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-semibold text-xs transition">
+              Слилось (Recovery)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Sidebar: Settings & Live Telemetry -->
+      <aside class="lg:col-span-4 flex flex-col gap-4">
+
+        <!-- RDS Settings Panel -->
+        <div id="panel-rds-settings" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-white">Настройки RDS-стереограмм</h3>
+            <span id="rds-streak-badge" class="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Серия: 0</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="rds-task-type" class="block text-xs text-slate-400 mb-1">Тип задания</label>
+              <select id="rds-task-type" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+                <option value="arrows">Стрелка (4 напр.)</option>
+                <option value="shapes">Фигура (4 формы)</option>
+              </select>
+            </div>
+            <div>
+              <label for="rds-depth-mode" class="block text-xs text-slate-400 mb-1">Глубина (Диспаратность)</label>
+              <select id="rds-depth-mode" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+                <option value="crossed">Выступает (Ближе)</option>
+                <option value="uncrossed">Углубляется (Дальше)</option>
+                <option value="random">Случайно</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="rds-disparity" class="text-slate-300">Сдвиг (диспаратность)</label>
+              <span id="rds-disparity-val" class="font-mono text-sky-300">6 px (~540")</span>
+            </div>
+            <input id="rds-disparity" type="range" min="1" max="16" step="1" value="6" class="w-full" />
+            <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+              <span>Тонкая (1 px)</span>
+              <span>Средняя (6 px)</span>
+              <span>Лёгкая (16 px)</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="rds-density" class="text-slate-300">Плотность точек</label>
+              <span id="rds-density-val" class="font-mono text-slate-300">50%</span>
+            </div>
+            <input id="rds-density" type="range" min="20" max="80" step="5" value="50" class="w-full" />
+          </div>
+
+          <div class="flex flex-col gap-2 pt-1 border-t border-slate-800">
+            <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+              <span>Динамический RDS (DRDS 12 Гц)</span>
+              <input id="rds-dynamic" type="checkbox" class="w-4 h-4 accent-sky-500 rounded" />
+            </label>
+            <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+              <span>Адаптивная сложность (лестница)</span>
+              <input id="rds-adaptive" type="checkbox" checked class="w-4 h-4 accent-sky-500 rounded" />
+            </label>
+            <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+              <span>Рамка фиксации и контроль супрессии</span>
+              <input id="rds-suppression" type="checkbox" checked class="w-4 h-4 accent-sky-500 rounded" />
+            </label>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800 text-center">
+            <div class="bg-slate-950/70 rounded-xl p-2 border border-slate-800">
+              <div class="text-[10px] text-slate-400">Точность</div>
+              <div id="rds-stat-acc" class="text-sm font-bold text-white mt-0.5">—</div>
+            </div>
+            <div class="bg-slate-950/70 rounded-xl p-2 border border-slate-800">
+              <div class="text-[10px] text-slate-400">Лучший порог</div>
+              <div id="rds-stat-best" class="text-sm font-bold text-sky-400 mt-0.5">—</div>
+            </div>
+            <div class="bg-slate-950/70 rounded-xl p-2 border border-slate-800">
+              <div class="text-[10px] text-slate-400">Попыток</div>
+              <div id="rds-stat-trials" class="text-sm font-bold text-slate-200 mt-0.5">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BI/BO Settings Panel -->
+        <div id="panel-vergence-settings" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-white">Настройки фузии BI / BO</h3>
+            <span id="verg-state-badge" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">Ручной</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-mode-bo" type="button" class="py-2 px-3 rounded-xl text-xs font-semibold border border-sky-500 bg-sky-500/20 text-sky-300 transition">
+              BO (Конвергенция)
+            </button>
+            <button id="btn-mode-bi" type="button" class="py-2 px-3 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-950 text-slate-400 hover:text-white transition">
+              BI (Дивергенция)
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="verg-protocol" class="block text-xs text-slate-400 mb-1">Протокол</label>
+              <select id="verg-protocol" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+                <option value="smooth">Плавный шаг (Ramp)</option>
+                <option value="jump">Прыжки (Jump BI↔BO)</option>
+                <option value="manual">Ручной режим</option>
+              </select>
+            </div>
+            <div>
+              <label for="verg-target" class="block text-xs text-slate-400 mb-1">Стимул (Мишень)</label>
+              <select id="verg-target" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+                <option value="rings">Стерео-кольца</option>
+                <option value="rds-fuse">RDS + Вергенция</option>
+                <option value="vernier">Нониус / Крест</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="verg-pd-slider" class="text-slate-300">Призменная нагрузка (Δ)</label>
+              <span id="verg-pd-val" class="font-mono text-sky-300">4.0 Δ BO</span>
+            </div>
+            <input id="verg-pd-slider" type="range" min="-20" max="40" step="0.5" value="4" class="w-full" />
+            <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+              <span>20Δ BI (Диверг.)</span>
+              <span>0Δ</span>
+              <span>40Δ BO (Конверг.)</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="verg-speed" class="text-slate-400">Скорость (Δ/сек)</label>
+                <span id="verg-speed-val" class="font-mono text-slate-300">0.5</span>
+              </div>
+              <input id="verg-speed" type="range" min="0.2" max="2.0" step="0.1" value="0.5" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <label for="verg-jump-sec" class="text-slate-400">Интервал прыжка</label>
+                <span id="verg-jump-val" class="font-mono text-slate-300">3 с</span>
+              </div>
+              <input id="verg-jump-sec" type="range" min="1.5" max="8" step="0.5" value="3" class="w-full" />
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer pt-1 border-t border-slate-800">
+            <span>Метки контроля супрессии (L / R)</span>
+            <input id="verg-suppression" type="checkbox" checked class="w-4 h-4 accent-sky-500 rounded" />
+          </label>
+
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800 text-center">
+            <div class="bg-slate-950/70 rounded-xl p-2 border border-slate-800">
+              <div class="text-[10px] text-slate-400">BO Разрыв / Восст.</div>
+              <div id="verg-stat-bo" class="text-xs font-bold text-sky-400 mt-0.5">—</div>
+            </div>
+            <div class="bg-slate-950/70 rounded-xl p-2 border border-slate-800">
+              <div class="text-[10px] text-slate-400">BI Разрыв / Восст.</div>
+              <div id="verg-stat-bi" class="text-xs font-bold text-emerald-400 mt-0.5">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optical & VR Environment Settings -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Оптика VR и комфорт</h3>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="opt-distance" class="text-slate-300">Виртуальная дистанция</label>
+              <span id="opt-distance-val" class="font-mono text-slate-200">2.0 м</span>
+            </div>
+            <input id="opt-distance" type="range" min="1.0" max="4.0" step="0.2" value="2.0" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="opt-size" class="text-slate-300">Размер стимула</label>
+              <span id="opt-size-val" class="font-mono text-slate-200">0.70 м</span>
+            </div>
+            <input id="opt-size" type="range" min="0.4" max="1.2" step="0.05" value="0.7" class="w-full" />
+          </div>
+          <p class="text-[11px] leading-relaxed text-slate-400 bg-slate-950/70 rounded-xl p-2.5 border border-slate-800">
+            Делайте перерыв каждые 10–15 минут. При головной боли, головокружении или стойком двоении прекратите тренировку. Инструмент предназначен для самостоятельных упражнений и не является сертифицированным медицинским изделием.
+          </p>
+        </div>
+
+      </aside>
+    </section>
+
+    <!-- STATS VIEW -->
+    <section id="view-stats" class="hidden flex-col gap-5">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Лучшая стереоострота (RDS)</div>
+          <div id="kpi-best-rds" class="text-2xl font-bold text-sky-400 mt-1">—</div>
+          <div class="text-[11px] text-slate-500 mt-1">Угловые секунды (ниже — лучше)</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Макс. резерв BO (Конвергенция)</div>
+          <div id="kpi-best-bo" class="text-2xl font-bold text-sky-300 mt-1">—</div>
+          <div class="text-[11px] text-slate-500 mt-1">Точка разрыва / восстановления</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Макс. резерв BI (Дивергенция)</div>
+          <div id="kpi-best-bi" class="text-2xl font-bold text-emerald-400 mt-1">—</div>
+          <div class="text-[11px] text-slate-500 mt-1">Точка разрыва / восстановления</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Всего записей в журнале</div>
+          <div id="kpi-total-logs" class="text-2xl font-bold text-white mt-1">0</div>
+          <div class="text-[11px] text-slate-500 mt-1">Сохраняется локально в браузере</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-semibold text-white">Динамика фузионных резервов (Δ)</h3>
+            <span class="text-xs text-slate-400">Break / Recovery</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="progress-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-semibold text-white">Журнал тренировок</h3>
+            <div class="flex items-center gap-2">
+              <button id="btn-export-log" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition">Экспорт JSON</button>
+              <button id="btn-clear-log" type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300 border border-rose-500/30 transition">Очистить</button>
+            </div>
+          </div>
+          <div class="overflow-y-auto max-h-72 border border-slate-800 rounded-xl">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-950 text-slate-400 sticky top-0">
+                <tr>
+                  <th class="px-3 py-2">Время</th>
+                  <th class="px-3 py-2">Модуль</th>
+                  <th class="px-3 py-2">Результат</th>
+                </tr>
+              </thead>
+              <tbody id="log-table-body" class="divide-y divide-slate-800 text-slate-300">
+                <tr>
+                  <td colspan="3" class="px-3 py-6 text-center text-slate-500">Пока нет записей. Пройдите несколько попыток в RDS или зафиксируйте Break/Recovery в BI/BO.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Help Modal: How to run on Meta Quest 3 -->
+  <div id="modal-help" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">Как запустить этот HTML на Meta Quest 3</h3>
+        <button id="btn-close-help" type="button" class="text-slate-400 hover:text-white text-lg leading-none px-2 py-1">&times;</button>
+      </div>
+      <div class="text-xs sm:text-sm text-slate-300 space-y-3 leading-relaxed">
+        <p>Браузер <strong>Meta Quest Browser</strong> поддерживает настоящий стереоскопический WebXR (раздельный вывод на левый и правый глаз), но требует защищённого соединения (<strong>HTTPS</strong> или <strong>localhost</strong>).</p>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="font-semibold text-sky-400">Способ 1 (Самый быстрый — HTTPS за 10 секунд)</div>
+          <p class="text-xs text-slate-400">Сохраните этот файл как <code class="text-slate-200">index.html</code> и загрузите на бесплатный хостинг (например, GitHub Pages, Cloudflare Pages или Netlify Drop). Откройте полученную ссылку в Meta Quest Browser и нажмите <strong>«Войти в VR»</strong>.</p>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="font-semibold text-emerald-400">Способ 2 (Локально с ПК через USB + ADB)</div>
+          <p class="text-xs text-slate-400">Запустите на ПК в папке с файлом: <code class="text-slate-200">python3 -m http.server 8000</code>, затем выполните <code class="text-slate-200">adb reverse tcp:8000 tcp:8000</code> и откройте <code class="text-slate-200">http://localhost:8000/vr_vision_trainer_quest3.html</code> в браузере Quest 3.</p>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1.5">
+          <div class="font-semibold text-amber-300">Управление контроллерами Quest 3 в VR</div>
+          <ul class="text-xs text-slate-400 list-disc list-inside space-y-1">
+            <li><strong>RDS:</strong> Стик (вверх/вниз/влево/вправо) — выбрать ответ, Триггер — новый стимул.</li>
+            <li><strong>BI / BO:</strong> Стик влево/вправо — изменить Δ, Триггер — зафиксировать Break / Recovery, Кнопка B/Y — сброс к 0Δ.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <button id="btn-close-help-2" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition">Понятно</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ===================== STATE =====================
+      const STORAGE_KEY = 'vr_vision_trainer_logs_v1';
+
+      const state = {
+        activeTab: 'rds', // 'rds' | 'vergence' | 'stats'
+        previewMode: 'sbs', // 'sbs' | 'anaglyph' | 'mono'
+        soundEnabled: true,
+        isVR: false,
+        sessionSeconds: 0,
+
+        // Optical parameters
+        distanceM: 2.0,
+        planeSizeM: 0.70,
+
+        // RDS state
+        rds: {
+          taskType: 'arrows', // 'arrows' | 'shapes'
+          depthMode: 'crossed', // 'crossed' | 'uncrossed' | 'random'
+          disparityPx: 6,
+          density: 50,
+          dynamic: false,
+          adaptive: true,
+          suppression: true,
+          peekMask: false,
+          gridSize: 256,
+          currentAnswer: 0,
+          currentDepthSign: 1, // +1 crossed (closer), -1 uncrossed (farther)
+          streak: 0,
+          correct: 0,
+          total: 0,
+          bestArcsec: null,
+          lastDynamicUpdate: 0
+        },
+
+        // BI/BO Vergence state
+        vergence: {
+          direction: 'BO', // 'BO' (convergence, >0) | 'BI' (divergence, <0)
+          protocol: 'smooth', // 'smooth' | 'jump' | 'manual'
+          target: 'rings', // 'rings' | 'rds-fuse' | 'vernier'
+          pd: 4.0, // signed: positive = BO, negative = BI
+          speedPdPerSec: 0.5,
+          jumpIntervalSec: 3.0,
+          suppression: true,
+          running: false,
+          rampPhase: 'increase', // 'increase' | 'recover'
+          jumpTimer: 0,
+          jumpIsBO: true,
+          lastBreakBO: null,
+          lastRecBO: null,
+          lastBreakBI: null,
+          lastRecBI: null,
+          pendingBreakPd: null
+        },
+
+        logs: []
+      };
+
+      const ARROW_LABELS = ['↑ Вверх', '↓ Вниз', '← Влево', '→ Вправо'];
+      const SHAPE_LABELS = ['■ Квадрат', '● Круг', '✚ Крест', '▲ Треугольник'];
+
+      // ===================== PERSISTENCE =====================
+      function loadLogs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) state.logs = parsed;
+          }
+        } catch (e) {
+          // ignore storage errors in restricted contexts
+        }
+      }
+
+      function saveLogs() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.logs.slice(-100)));
+        } catch (e) {
+          // ignore storage errors
+        }
+      }
+
+      function addLog(entry) {
+        const now = new Date();
+        const timeStr = now.toTimeString().slice(0, 5);
+        state.logs.push({
+          time: timeStr,
+          ts: Date.now(),
+          ...entry
+        });
+        saveLogs();
+        updateStatsView();
+      }
+
+      // ===================== AUDIO =====================
+      let audioCtx = null;
+      function playTone(freq, durationSec, type, gainVal) {
+        if (!state.soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(gainVal || 0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durationSec);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + durationSec);
+        } catch (e) {
+          // ignore audio failure
+        }
+      }
+
+      // ===================== TOAST =====================
+      let toastTimeout = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          el.classList.add('hidden');
+        }, 3200);
+      }
+
+      // ===================== OPTICAL MATH =====================
+      function calcArcsec(disparityPx) {
+        // Horizontal shift in meters on the stimulus plane
+        const shiftM = (disparityPx / state.rds.gridSize) * state.planeSizeM;
+        const angleRad = Math.atan(shiftM / Math.max(0.5, state.distanceM));
+        const arcsec = Math.round(angleRad * (180 / Math.PI) * 3600);
+        return arcsec;
+      }
+
+      function calcPrismShiftMeters(signedPd) {
+        // 1 Prism Diopter = 1 cm displacement at 1 m distance
+        // Total horizontal separation = (pd / 100) * distanceM
+        // Split symmetrically between Left and Right eyes
+        return ((signedPd / 100) * state.distanceM) / 2;
+      }
+
+      // ===================== THREE.JS + WEBXR SETUP =====================
+      const wrap = document.getElementById('vr-canvas-wrap');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x111827);
+
+      const camera = new THREE.PerspectiveCamera(50, 16 / 10, 0.1, 50);
+      camera.position.set(0, 1.6, 0);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.xr.enabled = true;
+      wrap.appendChild(renderer.domElement);
+
+      // Subtle VR room reference grid for comfortable spatial grounding (Layer 0 = both eyes)
+      const gridFloor = new THREE.GridHelper(12, 24, 0x1e293b, 0x172033);
+      gridFloor.position.y = 0;
+      gridFloor.layers.set(0);
+      scene.add(gridFloor);
+
+      // Subtle horizon ring
+      const ringGeo = new THREE.RingGeometry(4.8, 4.83, 64);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x1e293b, side: THREE.DoubleSide });
+      const horizonRing = new THREE.Mesh(ringGeo, ringMat);
+      horizonRing.rotation.x = Math.PI / 2;
+      horizonRing.position.y = 1.6;
+      horizonRing.layers.set(0);
+      scene.add(horizonRing);
+
+      // Stimulus Container positioned at eye level (y = 1.6m)
+      const stimulusGroup = new THREE.Group();
+      stimulusGroup.position.set(0, 1.6, -state.distanceM);
+      scene.add(stimulusGroup);
+
+      // Dichoptic Canvas Textures (512x512 crisp)
+      const TEX_SIZE = 512;
+      const leftCanvas = document.createElement('canvas');
+      leftCanvas.width = TEX_SIZE;
+      leftCanvas.height = TEX_SIZE;
+      const leftCtx = leftCanvas.getContext('2d', { willReadFrequently: true });
+
+      const rightCanvas = document.createElement('canvas');
+      rightCanvas.width = TEX_SIZE;
+      rightCanvas.height = TEX_SIZE;
+      const rightCtx = rightCanvas.getContext('2d', { willReadFrequently: true });
+
+      const leftTex = new THREE.CanvasTexture(leftCanvas);
+      const rightTex = new THREE.CanvasTexture(rightCanvas);
+      leftTex.magFilter = THREE.NearestFilter;
+      rightTex.magFilter = THREE.NearestFilter;
+
+      const planeGeo = new THREE.PlaneGeometry(1, 1);
+
+      // Left Eye Mesh (Layer 1)
+      const leftMat = new THREE.MeshBasicMaterial({ map: leftTex, transparent: true });
+      const leftMesh = new THREE.Mesh(planeGeo, leftMat);
+      leftMesh.layers.set(1);
+      stimulusGroup.add(leftMesh);
+
+      // Right Eye Mesh (Layer 2)
+      const rightMat = new THREE.MeshBasicMaterial({ map: rightTex, transparent: true });
+      const rightMesh = new THREE.Mesh(planeGeo, rightMat);
+      rightMesh.layers.set(2);
+      stimulusGroup.add(rightMesh);
+
+      // Anaglyph composite mesh (Layer 3, used only in 2D anaglyph preview)
+      const anaCanvas = document.createElement('canvas');
+      anaCanvas.width = TEX_SIZE;
+      anaCanvas.height = TEX_SIZE;
+      const anaCtx = anaCanvas.getContext('2d');
+      const anaTex = new THREE.CanvasTexture(anaCanvas);
+      anaTex.magFilter = THREE.NearestFilter;
+      const anaMat = new THREE.MeshBasicMaterial({ map: anaTex, transparent: true });
+      const anaMesh = new THREE.Mesh(planeGeo, anaMat);
+      anaMesh.layers.set(3);
+      stimulusGroup.add(anaMesh);
+
+      // In-VR Floating HUD below stimulus (Layer 0 = both eyes)
+      const hudCanvas = document.createElement('canvas');
+      hudCanvas.width = 768;
+      hudCanvas.height = 160;
+      const hudCtx = hudCanvas.getContext('2d');
+      const hudTex = new THREE.CanvasTexture(hudCanvas);
+      const hudMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.95, 0.20),
+        new THREE.MeshBasicMaterial({ map: hudTex, transparent: true })
+      );
+      hudMesh.position.set(0, -0.58, 0.05);
+      hudMesh.layers.set(0);
+      stimulusGroup.add(hudMesh);
+
+      function updateVRHud() {
+        hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
+        hudCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        hudCtx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        hudCtx.lineWidth = 3;
+        roundRect(hudCtx, 6, 6, hudCanvas.width - 12, hudCanvas.height - 12, 20);
+        hudCtx.fill();
+        hudCtx.stroke();
+
+        hudCtx.fillStyle = '#f8fafc';
+        hudCtx.font = 'bold 28px Inter, sans-serif';
+        hudCtx.textAlign = 'center';
+
+        if (state.activeTab === 'rds') {
+          const arcsec = calcArcsec(state.rds.disparityPx);
+          const depthTxt = state.rds.currentDepthSign > 0 ? 'Выступает (Ближе)' : 'Углубляется (Дальше)';
+          hudCtx.fillText(`RDS  •  ${arcsec}" (${state.rds.disparityPx} px)  •  ${depthTxt}`, hudCanvas.width / 2, 56);
+          hudCtx.fillStyle = '#94a3b8';
+          hudCtx.font = '22px Inter, sans-serif';
+          hudCtx.fillText(`Серия: ${state.rds.streak}   |   Стик: выбрать ответ   |   Триггер: новый стимул`, hudCanvas.width / 2, 108);
+        } else {
+          const absPd = Math.abs(state.vergence.pd).toFixed(1);
+          const dirTxt = state.vergence.pd >= 0 ? 'BO (Конвергенция)' : 'BI (Дивергенция)';
+          hudCtx.fillText(`Фузия  •  ${absPd} Δ  ${dirTxt}`, hudCanvas.width / 2, 56);
+          hudCtx.fillStyle = '#94a3b8';
+          hudCtx.font = '22px Inter, sans-serif';
+          hudCtx.fillText(`Стик ←/→: изменить Δ   |   Триггер: Break/Recovery   |   B: 0Δ`, hudCanvas.width / 2, 108);
+        }
+        hudTex.needsUpdate = true;
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      // ===================== STIMULUS GENERATION: RDS =====================
+      function isInsideRdsShape(gx, gy, N, taskType, shapeIndex) {
+        // Normalized coordinates [-1, 1]
+        const nx = (gx / N) * 2 - 1;
+        const ny = (gy / N) * 2 - 1;
+
+        if (taskType === 'arrows') {
+          // Rotate coordinates so arrow points UP in local space
+          let rx = nx;
+          let ry = ny;
+          if (shapeIndex === 1) { rx = nx; ry = -ny; }      // Down
+          else if (shapeIndex === 2) { rx = -ny; ry = nx; } // Left
+          else if (shapeIndex === 3) { rx = ny; ry = -nx; } // Right
+
+          // Arrow head (triangle pointing up: y from -0.52 to 0.02)
+          const inHead = (ry >= -0.52 && ry <= 0.02) && (Math.abs(rx) <= (ry + 0.52) * 0.92);
+          // Arrow shaft
+          const inShaft = (ry > 0.02 && ry <= 0.50) && (Math.abs(rx) <= 0.16);
+          return inHead || inShaft;
+        } else {
+          // Shapes: 0=Square, 1=Circle, 2=Cross, 3=Triangle
+          if (shapeIndex === 0) {
+            return Math.abs(nx) <= 0.42 && Math.abs(ny) <= 0.42;
+          } else if (shapeIndex === 1) {
+            return (nx * nx + ny * ny) <= 0.45 * 0.45;
+          } else if (shapeIndex === 2) {
+            const hBar = Math.abs(nx) <= 0.48 && Math.abs(ny) <= 0.16;
+            const vBar = Math.abs(ny) <= 0.48 && Math.abs(nx) <= 0.16;
+            return hBar || vBar;
+          } else {
+            return (ny >= -0.45 && ny <= 0.45) && (Math.abs(nx) <= (ny + 0.45) * 0.58);
+          }
+        }
+      }
+
+      function generateRDS() {
+        const N = state.rds.gridSize;
+        const cell = TEX_SIZE / N;
+        const prob = state.rds.density / 100;
+        const shift = state.rds.disparityPx * state.rds.currentDepthSign;
+        // Crossed disparity (pop-out / closer):
+        // Right eye's target region is shifted LEFT relative to Left eye (or Left shifted RIGHT).
+        // Let's split shift or shift right eye by -shift:
+        // If object is closer, its image on Left Eye is to the RIGHT (+dx), on Right Eye to the LEFT (-dx).
+
+        const bgNoise = new Uint8Array(N * N);
+        const fgNoise = new Uint8Array(N * N);
+        for (let i = 0; i < N * N; i++) {
+          bgNoise[i] = Math.random() < prob ? 1 : 0;
+          fgNoise[i] = Math.random() < prob ? 1 : 0;
+        }
+
+        const leftGrid = new Uint8Array(bgNoise);
+        const rightGrid = new Uint8Array(bgNoise);
+
+        const halfShiftL = Math.floor(shift / 2);
+        const halfShiftR = shift - halfShiftL;
+
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            if (isInsideRdsShape(x, y, N, state.rds.taskType, state.rds.currentAnswer)) {
+              const dotVal = fgNoise[y * N + x];
+              const lx = x + halfShiftL;
+              const rx = x - halfShiftR;
+              if (lx >= 0 && lx < N) leftGrid[y * N + lx] = dotVal;
+              if (rx >= 0 && rx < N) rightGrid[y * N + rx] = dotVal;
+            }
+          }
+        }
+
+        drawRdsToCtx(leftCtx, leftGrid, N, cell, 'L');
+        drawRdsToCtx(rightCtx, rightGrid, N, cell, 'R');
+
+        if (state.rds.peekMask) {
+          drawMaskOverlay(leftCtx, N, cell);
+          drawMaskOverlay(rightCtx, N, cell);
+        }
+
+        leftTex.needsUpdate = true;
+        rightTex.needsUpdate = true;
+        updateAnaglyphComposite(0);
+      }
+
+      function drawRdsToCtx(ctx, grid, N, cell, eye) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+
+        ctx.fillStyle = '#e2e8f0';
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            if (grid[y * N + x]) {
+              ctx.fillRect(x * cell, y * cell, cell, cell);
+            }
+          }
+        }
+
+        // Fusion border frame (both eyes)
+        if (state.rds.suppression) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(3, 3, TEX_SIZE - 6, TEX_SIZE - 6);
+
+          // Suppression check markers: L sees top marker, R sees bottom marker
+          ctx.fillStyle = '#f59e0b';
+          if (eye === 'L') {
+            ctx.fillRect(TEX_SIZE / 2 - 24, 10, 48, 8);
+          } else {
+            ctx.fillRect(TEX_SIZE / 2 - 24, TEX_SIZE - 18, 48, 8);
+          }
+        }
+      }
+
+      function drawMaskOverlay(ctx, N, cell) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            if (isInsideRdsShape(x, y, N, state.rds.taskType, state.rds.currentAnswer)) {
+              ctx.fillRect(x * cell, y * cell, cell, cell);
+            }
+          }
+        }
+      }
+
+      function nextRdsTrial() {
+        const prev = state.rds.currentAnswer;
+        let next = Math.floor(Math.random() * 4);
+        if (next === prev) next = (next + 1 + Math.floor(Math.random() * 3)) % 4;
+        state.rds.currentAnswer = next;
+
+        if (state.rds.depthMode === 'crossed') state.rds.currentDepthSign = 1;
+        else if (state.rds.depthMode === 'uncrossed') state.rds.currentDepthSign = -1;
+        else state.rds.currentDepthSign = Math.random() < 0.5 ? 1 : -1;
+
+        state.rds.peekMask = false;
+        document.getElementById('btn-rds-peek').textContent = 'Показать маску (2D)';
+        generateRDS();
+        updateOpticalUI();
+        updateVRHud();
+      }
+
+      function submitRdsAnswer(ansIndex) {
+        if (state.activeTab !== 'rds') return;
+        const isCorrect = ansIndex === state.rds.currentAnswer;
+        state.rds.total += 1;
+
+        const currentArcsec = calcArcsec(state.rds.disparityPx);
+
+        if (isCorrect) {
+          state.rds.correct += 1;
+          state.rds.streak += 1;
+          playTone(660, 0.12, 'sine', 0.09);
+          setTimeout(() => playTone(880, 0.14, 'sine', 0.08), 80);
+
+          if (state.rds.bestArcsec === null || currentArcsec < state.rds.bestArcsec) {
+            state.rds.bestArcsec = currentArcsec;
+          }
+
+          showTrialFeedback(`Верно! (${currentArcsec}")`, true);
+
+          if (state.rds.adaptive && state.rds.streak % 2 === 0 && state.rds.disparityPx > 1) {
+            state.rds.disparityPx -= 1;
+            document.getElementById('rds-disparity').value = state.rds.disparityPx;
+          }
+
+          addLog({
+            module: 'RDS',
+            detail: `Верно • ${currentArcsec}" (${state.rds.disparityPx} px)`,
+            arcsec: currentArcsec
+          });
+        } else {
+          state.rds.streak = 0;
+          playTone(220, 0.18, 'triangle', 0.09);
+          const labels = state.rds.taskType === 'arrows' ? ARROW_LABELS : SHAPE_LABELS;
+          showTrialFeedback(`Ошибка • Было: ${labels[state.rds.currentAnswer]}`, false);
+
+          if (state.rds.adaptive && state.rds.disparityPx < 16) {
+            state.rds.disparityPx += 1;
+            document.getElementById('rds-disparity').value = state.rds.disparityPx;
+          }
+        }
+
+        updateRdsStatsUI();
+        setTimeout(() => {
+          if (state.activeTab === 'rds') nextRdsTrial();
+        }, 450);
+      }
+
+      let feedbackTimer = null;
+      function showTrialFeedback(text, isGood) {
+        const pill = document.getElementById('trial-feedback-pill');
+        pill.textContent = text;
+        pill.className = isGood
+          ? 'px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-lg bg-emerald-500/90 text-slate-950'
+          : 'px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-lg bg-rose-500/90 text-white';
+        clearTimeout(feedbackTimer);
+        feedbackTimer = setTimeout(() => {
+          pill.classList.add('hidden');
+        }, 1200);
+      }
+
+      // ===================== STIMULUS GENERATION: BI/BO VERGENCE =====================
+      function generateVergenceStimulus() {
+        const target = state.vergence.target;
+
+        if (target === 'rds-fuse') {
+          // Random dot stereo square inside vergence planes
+          const N = 96;
+          const cell = TEX_SIZE / N;
+          const bg = new Uint8Array(N * N);
+          const fg = new Uint8Array(N * N);
+          for (let i = 0; i < N * N; i++) {
+            bg[i] = Math.random() < 0.5 ? 1 : 0;
+            fg[i] = Math.random() < 0.5 ? 1 : 0;
+          }
+          const lGrid = new Uint8Array(bg);
+          const rGrid = new Uint8Array(bg);
+          const shift = 4;
+          for (let y = 0; y < N; y++) {
+            for (let x = 0; x < N; x++) {
+              const nx = (x / N) * 2 - 1;
+              const ny = (y / N) * 2 - 1;
+              if (Math.abs(nx) < 0.35 && Math.abs(ny) < 0.35) {
+                const v = fg[y * N + x];
+                if (x + 2 < N) lGrid[y * N + x + 2] = v;
+                if (x - 2 >= 0) rGrid[y * N + x - 2] = v;
+              }
+            }
+          }
+          drawRdsToCtx(leftCtx, lGrid, N, cell, 'L');
+          drawRdsToCtx(rightCtx, rGrid, N, cell, 'R');
+        } else if (target === 'rings') {
+          drawRingsToCtx(leftCtx, 'L');
+          drawRingsToCtx(rightCtx, 'R');
+        } else {
+          drawVernierToCtx(leftCtx, 'L');
+          drawVernierToCtx(rightCtx, 'R');
+        }
+
+        leftTex.needsUpdate = true;
+        rightTex.needsUpdate = true;
+        updateVergencePositions();
+      }
+
+      function drawRingsToCtx(ctx, eye) {
+        ctx.clearRect(0, 0, TEX_SIZE, TEX_SIZE);
+        // Subtle dark circular backdrop for clean contrast
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.beginPath();
+        ctx.arc(TEX_SIZE / 2, TEX_SIZE / 2, 230, 0, Math.PI * 2);
+        ctx.fill();
+
+        const cx = TEX_SIZE / 2;
+        const cy = TEX_SIZE / 2;
+        const innerShift = eye === 'L' ? 10 : -10; // Inner ring floats forward in 3D when fused!
+
+        // Outer ring (plane of screen)
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 180, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Middle ring (slight depth)
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(cx + innerShift * 0.5, cy, 115, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Inner ring (stronger stereo float)
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.arc(cx + innerShift, cy, 55, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Central fixation dot
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(cx + innerShift, cy, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Suppression checks (monocular markers)
+        if (state.vergence.suppression) {
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 34px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          if (eye === 'L') {
+            ctx.fillRect(cx - 4, 24, 8, 36);
+            ctx.fillText('L', cx - 195, cy + 12);
+          } else {
+            ctx.fillRect(cx - 4, TEX_SIZE - 60, 8, 36);
+            ctx.fillText('R', cx + 195, cy + 12);
+          }
+        }
+      }
+
+      function drawVernierToCtx(ctx, eye) {
+        ctx.clearRect(0, 0, TEX_SIZE, TEX_SIZE);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.fillRect(24, 24, TEX_SIZE - 48, TEX_SIZE - 48);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(24, 24, TEX_SIZE - 48, TEX_SIZE - 48);
+
+        const cx = TEX_SIZE / 2;
+        const cy = TEX_SIZE / 2;
+
+        // Shared fusion lock frame & horizontal bars
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(cx - 120, cy - 120, 240, 240);
+
+        // Central dot
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dichoptic Nonius (Vernier) lines: Left sees top & left, Right sees bottom & right
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        if (eye === 'L') {
+          ctx.moveTo(cx, cy - 28);
+          ctx.lineTo(cx, cy - 100);
+          ctx.moveTo(cx - 28, cy);
+          ctx.lineTo(cx - 100, cy);
+        } else {
+          ctx.moveTo(cx, cy + 28);
+          ctx.lineTo(cx, cy + 100);
+          ctx.moveTo(cx + 28, cy);
+          ctx.lineTo(cx + 100, cy);
+        }
+        ctx.stroke();
+
+        if (state.vergence.suppression) {
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 28px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(eye, eye === 'L' ? 68 : TEX_SIZE - 68, 72);
+        }
+      }
+
+      function updateVergencePositions() {
+        const size = state.planeSizeM;
+        leftMesh.scale.set(size, size, 1);
+        rightMesh.scale.set(size, size, 1);
+        anaMesh.scale.set(size, size, 1);
+        stimulusGroup.position.set(0, 1.6, -state.distanceM);
+
+        if (state.activeTab === 'vergence') {
+          // BO (positive pd) -> convergence -> Left eye shifts RIGHT (+dx), Right eye shifts LEFT (-dx)
+          // BI (negative pd) -> divergence -> Left eye shifts LEFT (-dx), Right eye shifts RIGHT (+dx)
+          const dx = calcPrismShiftMeters(state.vergence.pd);
+          leftMesh.position.set(dx, 0, 0);
+          rightMesh.position.set(-dx, 0, 0);
+
+          // Approximate pixel shift for 2D anaglyph preview
+          const pxShift = Math.round((dx / size) * TEX_SIZE);
+          updateAnaglyphComposite(pxShift);
+        } else {
+          leftMesh.position.set(0, 0, 0);
+          rightMesh.position.set(0, 0, 0);
+          updateAnaglyphComposite(0);
+        }
+      }
+
+      // ===================== ANAGLYPH COMPOSITE (2D PREVIEW) =====================
+      function updateAnaglyphComposite(pxShift) {
+        if (state.previewMode !== "anaglyph") return;
+        const lData = leftCtx.getImageData(0, 0, TEX_SIZE, TEX_SIZE).data;
+        const rData = rightCtx.getImageData(0, 0, TEX_SIZE, TEX_SIZE).data;
+        const outImg = anaCtx.createImageData(TEX_SIZE, TEX_SIZE);
+        const out = outImg.data;
+        const shift = Math.max(-180, Math.min(180, pxShift || 0));
+
+        for (let y = 0; y < TEX_SIZE; y++) {
+          for (let x = 0; x < TEX_SIZE; x++) {
+            const idx = (y * TEX_SIZE + x) * 4;
+            const lx = x - shift;
+            const rx = x + shift;
+
+            let rVal = 15;
+            if (lx >= 0 && lx < TEX_SIZE) {
+              const li = (y * TEX_SIZE + lx) * 4;
+              rVal = Math.round(0.3 * lData[li] + 0.59 * lData[li + 1] + 0.11 * lData[li + 2]);
+            }
+
+            let cVal = 15;
+            if (rx >= 0 && rx < TEX_SIZE) {
+              const ri = (y * TEX_SIZE + rx) * 4;
+              cVal = Math.round(0.3 * rData[ri] + 0.59 * rData[ri + 1] + 0.11 * rData[ri + 2]);
+            }
+
+            out[idx] = rVal;
+            out[idx + 1] = cVal;
+            out[idx + 2] = cVal;
+            out[idx + 3] = 255;
+          }
+        }
+        anaCtx.putImageData(outImg, 0, 0);
+        anaTex.needsUpdate = true;
+      }
+
+      // ===================== WEBXR SESSION & QUEST 3 CONTROLLERS =====================
+      const btnEnterVR = document.getElementById('btn-enter-vr');
+      const vrBtnLabel = document.getElementById('vr-btn-label');
+      const vrDot = document.getElementById('vr-dot');
+      let xrSession = null;
+
+      async function checkWebXRSupport() {
+        if (navigator.xr && navigator.xr.isSessionSupported) {
+          try {
+            const supported = await navigator.xr.isSessionSupported('immersive-vr');
+            if (supported) {
+              vrDot.className = 'w-2 h-2 rounded-full bg-emerald-950';
+              vrBtnLabel.textContent = 'Войти в VR (Quest 3)';
+            } else {
+              vrBtnLabel.textContent = 'Войти в VR (2D ПК)';
+            }
+          } catch (e) {
+            vrBtnLabel.textContent = 'Войти в VR';
+          }
+        } else {
+          vrBtnLabel.textContent = 'Войти в VR';
+        }
+      }
+
+      async function toggleVR() {
+        if (xrSession) {
+          await xrSession.end();
+          return;
+        }
+        if (!navigator.xr) {
+          showToast('WebXR недоступен в этом браузере. Откройте файл в Meta Quest Browser по HTTPS или нажмите «Запуск на Quest 3».');
+          return;
+        }
+        try {
+          const supported = await navigator.xr.isSessionSupported('immersive-vr');
+          if (!supported) {
+            showToast('VR-гарнитура не обнаружена. Для просмотра на ПК используйте режимы SBS или Анаглиф.');
+            return;
+          }
+          const session = await navigator.xr.requestSession('immersive-vr', {
+            optionalFeatures: ['local-floor', 'bounded-floor']
+          });
+          xrSession = session;
+          state.isVR = true;
+          renderer.xr.setSession(session);
+          vrBtnLabel.textContent = 'Выйти из VR';
+          session.addEventListener('end', () => {
+            xrSession = null;
+            state.isVR = false;
+            vrBtnLabel.textContent = 'Войти в VR (Quest 3)';
+            handleResize();
+          });
+        } catch (err) {
+          showToast('Не удалось запустить WebXR-сессию. Проверьте HTTPS-соединение в Quest Browser.');
+        }
+      }
+
+      // Controller input polling (Quest 3 Touch Plus controllers)
+      let prevTriggerPressed = false;
+      let prevStickDir = -1;
+      let prevBPressed = false;
+
+      function pollXRControllers(dt) {
+        if (!xrSession) return;
+        for (const source of xrSession.inputSources) {
+          const gp = source.gamepad;
+          if (!gp) continue;
+
+          const trigger = gp.buttons[0] ? gp.buttons[0].pressed : false;
+          const bButton = gp.buttons[5] ? gp.buttons[5].pressed : (gp.buttons[4] ? gp.buttons[4].pressed : false);
+          const axX = gp.axes.length >= 4 ? gp.axes[2] : (gp.axes[0] || 0);
+          const axY = gp.axes.length >= 4 ? gp.axes[3] : (gp.axes[1] || 0);
+
+          if (state.activeTab === 'rds') {
+            let dir = -1;
+            if (axY < -0.65) dir = 0;      // Up
+            else if (axY > 0.65) dir = 1;  // Down
+            else if (axX < -0.65) dir = 2; // Left
+            else if (axX > 0.65) dir = 3;  // Right
+
+            if (dir !== -1 && prevStickDir === -1) {
+              submitRdsAnswer(dir);
+            }
+            prevStickDir = dir;
+
+            if (trigger && !prevTriggerPressed) {
+              nextRdsTrial();
+            }
+          } else if (state.activeTab === 'vergence') {
+            if (Math.abs(axX) > 0.35) {
+              setVergencePd(state.vergence.pd + axX * 4.0 * dt);
+            }
+            if (trigger && !prevTriggerPressed) {
+              if (state.vergence.pendingBreakPd === null) {
+                recordBreakPoint();
+              } else {
+                recordRecoveryPoint();
+              }
+            }
+            if (bButton && !prevBPressed) {
+              setVergencePd(0);
+            }
+          }
+
+          prevTriggerPressed = trigger;
+          prevBPressed = bButton;
+        }
+      }
+
+      // ===================== RENDER LOOP =====================
+      let lastTime = performance.now();
+
+      function animate(now) {
+        const dt = Math.min(0.1, (now - lastTime) / 1000);
+        lastTime = now;
+
+        // Dynamic RDS refresh (12 Hz)
+        if (state.activeTab === 'rds' && state.rds.dynamic) {
+          if (now - state.rds.lastDynamicUpdate > 83) {
+            state.rds.lastDynamicUpdate = now;
+            generateRDS();
+          }
+        }
+
+        // Auto-step or Jump Vergence protocol
+        if (state.activeTab === 'vergence' && state.vergence.running) {
+          if (state.vergence.protocol === 'smooth') {
+            const sign = state.vergence.direction === 'BO' ? 1 : -1;
+            const delta = state.vergence.speedPdPerSec * dt;
+            if (state.vergence.rampPhase === 'increase') {
+              const next = state.vergence.pd + sign * delta;
+              if ((sign > 0 && next >= 40) || (sign < 0 && next <= -20)) {
+                state.vergence.rampPhase = 'recover';
+              } else {
+                setVergencePd(next);
+              }
+            } else {
+              const next = state.vergence.pd - sign * delta;
+              if ((sign > 0 && next <= 0) || (sign < 0 && next >= 0)) {
+                setVergencePd(0);
+                state.vergence.rampPhase = 'increase';
+              } else {
+                setVergencePd(next);
+              }
+            }
+          } else if (state.vergence.protocol === 'jump') {
+            state.vergence.jumpTimer += dt;
+            if (state.vergence.jumpTimer >= state.vergence.jumpIntervalSec) {
+              state.vergence.jumpTimer = 0;
+              state.vergence.jumpIsBO = !state.vergence.jumpIsBO;
+              const targetPd = state.vergence.jumpIsBO ? 12.0 : -6.0;
+              setVergencePd(targetPd);
+              playTone(state.vergence.jumpIsBO ? 520 : 380, 0.08, 'sine', 0.06);
+            }
+          }
+        }
+
+        if (renderer.xr.isPresenting) {
+          pollXRControllers(dt);
+          const xrCam = renderer.xr.getCamera(camera);
+          if (xrCam && xrCam.cameras && xrCam.cameras.length >= 2) {
+            xrCam.cameras[0].layers.enable(0);
+            xrCam.cameras[0].layers.enable(1);
+            xrCam.cameras[0].layers.disable(2);
+            xrCam.cameras[0].layers.disable(3);
+
+            xrCam.cameras[1].layers.enable(0);
+            xrCam.cameras[1].layers.enable(2);
+            xrCam.cameras[1].layers.disable(1);
+            xrCam.cameras[1].layers.disable(3);
+          }
+          renderer.render(scene, camera);
+        } else {
+          render2DPreview();
+        }
+      }
+
+      function render2DPreview() {
+        const w = wrap.clientWidth;
+        const h = wrap.clientHeight;
+        if (w <= 0 || h <= 0) return;
+
+        renderer.setScissorTest(false);
+        renderer.clear();
+
+        if (state.previewMode === 'sbs') {
+          const halfW = Math.floor(w / 2);
+          camera.aspect = halfW / h;
+          camera.updateProjectionMatrix();
+
+          renderer.setScissorTest(true);
+
+          // Left Eye (Layer 0 + 1)
+          renderer.setViewport(0, 0, halfW, h);
+          renderer.setScissor(0, 0, halfW, h);
+          camera.layers.disableAll();
+          camera.layers.enable(0);
+          camera.layers.enable(1);
+          renderer.render(scene, camera);
+
+          // Right Eye (Layer 0 + 2)
+          renderer.setViewport(halfW, 0, w - halfW, h);
+          renderer.setScissor(halfW, 0, w - halfW, h);
+          camera.layers.disableAll();
+          camera.layers.enable(0);
+          camera.layers.enable(2);
+          renderer.render(scene, camera);
+
+          renderer.setScissorTest(false);
+        } else if (state.previewMode === 'anaglyph') {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setViewport(0, 0, w, h);
+          camera.layers.disableAll();
+          camera.layers.enable(0);
+          camera.layers.enable(3);
+          renderer.render(scene, camera);
+        } else {
+          // Mono (Left eye)
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setViewport(0, 0, w, h);
+          camera.layers.disableAll();
+          camera.layers.enable(0);
+          camera.layers.enable(1);
+          renderer.render(scene, camera);
+        }
+      }
+
+      function handleResize() {
+        if (renderer.xr.isPresenting) return;
+        const w = wrap.clientWidth || 640;
+        const h = wrap.clientHeight || 420;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+
+      // ===================== VERGENCE CONTROLS =====================
+      function setVergencePd(val) {
+        const clamped = Math.max(-20, Math.min(40, Math.round(val * 2) / 2));
+        state.vergence.pd = clamped;
+        state.vergence.direction = clamped >= 0 ? 'BO' : 'BI';
+        updateVergenceUI();
+        updateVergencePositions();
+        updateVRHud();
+      }
+
+      function recordBreakPoint() {
+        const pd = state.vergence.pd;
+        const absPd = Math.abs(pd).toFixed(1);
+        const dir = pd >= 0 ? 'BO' : 'BI';
+        state.vergence.pendingBreakPd = pd;
+        state.vergence.rampPhase = 'recover';
+        playTone(330, 0.14, 'triangle', 0.08);
+
+        if (dir === 'BO') state.vergence.lastBreakBO = parseFloat(absPd);
+        else state.vergence.lastBreakBI = parseFloat(absPd);
+
+        showTrialFeedback(`Разрыв (Break): ${absPd} Δ ${dir}`, false);
+        updateVergenceUI();
+      }
+
+      function recordRecoveryPoint() {
+        const pd = state.vergence.pd;
+        const absPd = Math.abs(pd).toFixed(1);
+        const dir = pd >= 0 ? 'BO' : 'BI';
+        const breakVal = state.vergence.pendingBreakPd !== null ? Math.abs(state.vergence.pendingBreakPd).toFixed(1) : absPd;
+        state.vergence.pendingBreakPd = null;
+        state.vergence.rampPhase = 'increase';
+        playTone(720, 0.14, 'sine', 0.08);
+
+        if (dir === 'BO') {
+          state.vergence.lastBreakBO = parseFloat(breakVal);
+          state.vergence.lastRecBO = parseFloat(absPd);
+        } else {
+          state.vergence.lastBreakBI = parseFloat(breakVal);
+          state.vergence.lastRecBI = parseFloat(absPd);
+        }
+
+        addLog({
+          module: `Фузия ${dir}`,
+          detail: `Break ${breakVal}Δ / Rec ${absPd}Δ`,
+          dir: dir,
+          breakPd: parseFloat(breakVal),
+          recPd: parseFloat(absPd)
+        });
+
+        showTrialFeedback(`Восстановление: ${absPd} Δ ${dir}`, true);
+        updateVergenceUI();
+      }
+
+      // ===================== UI SYNC =====================
+      function updateOpticalUI() {
+        document.getElementById('opt-distance-val').textContent = `${state.distanceM.toFixed(1)} м`;
+        document.getElementById('opt-size-val').textContent = `${state.planeSizeM.toFixed(2)} м`;
+
+        const arcsec = calcArcsec(state.rds.disparityPx);
+        document.getElementById('rds-disparity-val').textContent = `${state.rds.disparityPx} px (~${arcsec}")`;
+        document.getElementById('rds-density-val').textContent = `${state.rds.density}%`;
+
+        const badge = document.getElementById('hud-optical-badge');
+        if (state.activeTab === 'rds') {
+          const signTxt = state.rds.currentDepthSign > 0 ? 'Ближе' : 'Дальше';
+          badge.textContent = `RDS: ${arcsec}" (${signTxt})`;
+        } else {
+          const dir = state.vergence.pd >= 0 ? 'BO' : 'BI';
+          badge.textContent = `Фузия: ${Math.abs(state.vergence.pd).toFixed(1)} Δ ${dir}`;
+        }
+      }
+
+      function updateRdsStatsUI() {
+        document.getElementById('rds-streak-badge').textContent = `Серия: ${state.rds.streak}`;
+        document.getElementById('rds-stat-trials').textContent = String(state.rds.total);
+        const acc = state.rds.total > 0 ? Math.round((state.rds.correct / state.rds.total) * 100) + '%' : '—';
+        document.getElementById('rds-stat-acc').textContent = acc;
+        document.getElementById('rds-stat-best').textContent = state.rds.bestArcsec !== null ? `${state.rds.bestArcsec}"` : '—';
+
+        const labels = state.rds.taskType === 'arrows' ? ARROW_LABELS : SHAPE_LABELS;
+        document.querySelectorAll('.rds-choice-btn').forEach((btn, i) => {
+          btn.textContent = labels[i];
+        });
+      }
+
+      function updateVergenceUI() {
+        const pd = state.vergence.pd;
+        const absPd = Math.abs(pd).toFixed(1);
+        const isBO = pd >= 0;
+
+        document.getElementById('verg-pd-slider').value = pd;
+        document.getElementById('verg-pd-val').textContent = `${absPd} Δ ${isBO ? 'BO' : 'BI'}`;
+        document.getElementById('verg-pd-big').textContent = `${absPd} Δ`;
+
+        const dirPill = document.getElementById('verg-direction-pill');
+        dirPill.textContent = isBO ? 'BO • Конвергенция' : 'BI • Дивергенция';
+        dirPill.className = isBO
+          ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30'
+          : 'px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+
+        const btnBO = document.getElementById('btn-mode-bo');
+        const btnBI = document.getElementById('btn-mode-bi');
+        if (isBO) {
+          btnBO.className = 'py-2 px-3 rounded-xl text-xs font-semibold border border-sky-500 bg-sky-500/20 text-sky-300 transition';
+          btnBI.className = 'py-2 px-3 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-950 text-slate-400 hover:text-white transition';
+        } else {
+          btnBI.className = 'py-2 px-3 rounded-xl text-xs font-semibold border border-emerald-500 bg-emerald-500/20 text-emerald-300 transition';
+          btnBO.className = 'py-2 px-3 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-950 text-slate-400 hover:text-white transition';
+        }
+
+        document.getElementById('verg-speed-val').textContent = state.vergence.speedPdPerSec.toFixed(1);
+        document.getElementById('verg-jump-val').textContent = `${state.vergence.jumpIntervalSec} с`;
+
+        const runBtn = document.getElementById('btn-verg-run');
+        runBtn.textContent = state.vergence.running ? 'Пауза' : 'Запустить авто-шаг';
+
+        const stateBadge = document.getElementById('verg-state-badge');
+        if (state.vergence.running) {
+          stateBadge.textContent = state.vergence.protocol === 'jump' ? 'Прыжки BI↔BO' : 'Авто-шаг';
+          stateBadge.className = 'text-xs px-2 py-0.5 rounded bg-sky-500/20 text-sky-300';
+        } else {
+          stateBadge.textContent = 'Ручной';
+          stateBadge.className = 'text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300';
+        }
+
+        document.getElementById('verg-stat-bo').textContent =
+          state.vergence.lastBreakBO !== null ? `${state.vergence.lastBreakBO}Δ / ${state.vergence.lastRecBO ?? '—'}Δ` : '—';
+        document.getElementById('verg-stat-bi').textContent =
+          state.vergence.lastBreakBI !== null ? `${state.vergence.lastBreakBI}Δ / ${state.vergence.lastRecBI ?? '—'}Δ` : '—';
+
+        updateOpticalUI();
+      }
+
+      // ===================== STATS CHART & TABLE =====================
+      let progressChart = null;
+
+      function updateStatsView() {
+        const rdsLogs = state.logs.filter(l => typeof l.arcsec === 'number');
+        const boLogs = state.logs.filter(l => l.dir === 'BO' && typeof l.breakPd === 'number');
+        const biLogs = state.logs.filter(l => l.dir === 'BI' && typeof l.breakPd === 'number');
+
+        const bestRds = rdsLogs.length ? Math.min(...rdsLogs.map(l => l.arcsec)) : state.rds.bestArcsec;
+        const maxBo = boLogs.length ? Math.max(...boLogs.map(l => l.breakPd)) : state.vergence.lastBreakBO;
+        const maxBi = biLogs.length ? Math.max(...biLogs.map(l => l.breakPd)) : state.vergence.lastBreakBI;
+
+        document.getElementById('kpi-best-rds').textContent = bestRds !== null ? `${bestRds}"` : '—';
+        document.getElementById('kpi-best-bo').textContent = maxBo !== null ? `${maxBo.toFixed(1)} Δ` : '—';
+        document.getElementById('kpi-best-bi').textContent = maxBi !== null ? `${maxBi.toFixed(1)} Δ` : '—';
+        document.getElementById('kpi-total-logs').textContent = String(state.logs.length);
+
+        const tbody = document.getElementById('log-table-body');
+        if (!state.logs.length) {
+          tbody.innerHTML = '<tr><td colspan="3" class="px-3 py-6 text-center text-slate-500">Пока нет записей. Пройдите несколько попыток в RDS или зафиксируйте Break/Recovery в BI/BO.</td></tr>';
+        } else {
+          tbody.innerHTML = state.logs.slice().reverse().slice(0, 30).map(item => `
+            <tr class="hover:bg-slate-800/40">
+              <td class="px-3 py-2 font-mono text-slate-400">${item.time}</td>
+              <td class="px-3 py-2 font-medium text-white">${item.module}</td>
+              <td class="px-3 py-2 text-sky-300">${item.detail}</td>
+            </tr>
+          `).join('');
+        }
+
+        // Update Chart.js
+        const vergLogs = state.logs.filter(l => l.dir === 'BO' || l.dir === 'BI').slice(-15);
+        const labels = vergLogs.length ? vergLogs.map((l, i) => `#${i + 1} ${l.dir}`) : ['Старт'];
+        const breakData = vergLogs.length ? vergLogs.map(l => l.breakPd) : [0];
+        const recData = vergLogs.length ? vergLogs.map(l => l.recPd) : [0];
+
+        const ctx = document.getElementById('progress-chart').getContext('2d');
+        if (progressChart) progressChart.destroy();
+        progressChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Точка разрыва (Break Δ)',
+                data: breakData,
+                backgroundColor: 'rgba(56, 189, 248, 0.75)',
+                borderRadius: 6
+              },
+              {
+                label: 'Восстановление (Recovery Δ)',
+                data: recData,
+                backgroundColor: 'rgba(52, 211, 153, 0.75)',
+                borderRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
+            },
+            scales: {
+              x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.3)' } },
+              y: { beginAtZero: true, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.3)' } }
+            }
+          }
+        });
+      }
+
+      // ===================== TAB SWITCHING =====================
+      function switchTab(tab) {
+        state.activeTab = tab;
+        const tabIds = ['rds', 'vergence', 'stats'];
+        tabIds.forEach(t => {
+          const el = document.getElementById(`tab-${t}`);
+          if (t === tab) {
+            el.classList.add('tab-active');
+            el.classList.remove('text-slate-400');
+          } else {
+            el.classList.remove('tab-active');
+            el.classList.add('text-slate-400');
+          }
+        });
+
+        const viewTraining = document.getElementById('view-training');
+        const viewStats = document.getElementById('view-stats');
+
+        if (tab === 'stats') {
+          viewTraining.classList.add('hidden');
+          viewStats.classList.remove('hidden');
+          viewStats.classList.add('flex');
+          updateStatsView();
+        } else {
+          viewStats.classList.add('hidden');
+          viewStats.classList.remove('flex');
+          viewTraining.classList.remove('hidden');
+
+          const isRds = tab === 'rds';
+          document.getElementById('rds-action-bar').classList.toggle('hidden', !isRds);
+          document.getElementById('panel-rds-settings').classList.toggle('hidden', !isRds);
+          document.getElementById('vergence-action-bar').classList.toggle('hidden', isRds);
+          document.getElementById('panel-vergence-settings').classList.toggle('hidden', isRds);
+
+          if (isRds) {
+            state.vergence.running = false;
+            generateRDS();
+            updateVergencePositions();
+            updateRdsStatsUI();
+          } else {
+            generateVergenceStimulus();
+            updateVergenceUI();
+          }
+          updateOpticalUI();
+          updateVRHud();
+          handleResize();
+        }
+      }
+
+      // ===================== EVENT LISTENERS =====================
+      document.getElementById('tab-rds').addEventListener('click', () => switchTab('rds'));
+      document.getElementById('tab-vergence').addEventListener('click', () => switchTab('vergence'));
+      document.getElementById('tab-stats').addEventListener('click', () => switchTab('stats'));
+
+      document.querySelectorAll('.preview-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.previewMode = btn.dataset.preview;
+          document.querySelectorAll('.preview-btn').forEach(b => b.classList.remove('btn-mode-active'));
+          btn.classList.add('btn-mode-active');
+          document.getElementById('sbs-labels').classList.toggle('hidden', state.previewMode !== 'sbs');
+          if (state.previewMode === 'anaglyph') updateVergencePositions();
+        });
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', (e) => {
+        state.soundEnabled = !state.soundEnabled;
+        e.currentTarget.textContent = state.soundEnabled ? 'Звук: ВКЛ' : 'Звук: ВЫКЛ';
+      });
+
+      btnEnterVR.addEventListener('click', toggleVR);
+
+      // Help modal
+      const modalHelp = document.getElementById('modal-help');
+      const openHelp = () => { modalHelp.classList.remove('hidden'); modalHelp.classList.add('flex'); };
+      const closeHelp = () => { modalHelp.classList.add('hidden'); modalHelp.classList.remove('flex'); };
+      document.getElementById('btn-help').addEventListener('click', openHelp);
+      document.getElementById('btn-close-help').addEventListener('click', closeHelp);
+      document.getElementById('btn-close-help-2').addEventListener('click', closeHelp);
+      modalHelp.addEventListener('click', (e) => { if (e.target === modalHelp) closeHelp(); });
+
+      // RDS Controls
+      document.querySelectorAll('.rds-choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => submitRdsAnswer(parseInt(btn.dataset.answer, 10)));
+      });
+      document.getElementById('btn-rds-next').addEventListener('click', nextRdsTrial);
+      document.getElementById('btn-rds-peek').addEventListener('click', (e) => {
+        state.rds.peekMask = !state.rds.peekMask;
+        e.currentTarget.textContent = state.rds.peekMask ? 'Скрыть маску' : 'Показать маску (2D)';
+        generateRDS();
+      });
+      document.getElementById('rds-task-type').addEventListener('change', (e) => {
+        state.rds.taskType = e.target.value;
+        updateRdsStatsUI();
+        nextRdsTrial();
+      });
+      document.getElementById('rds-depth-mode').addEventListener('change', (e) => {
+        state.rds.depthMode = e.target.value;
+        nextRdsTrial();
+      });
+      document.getElementById('rds-disparity').addEventListener('input', (e) => {
+        state.rds.disparityPx = parseInt(e.target.value, 10);
+        generateRDS();
+        updateOpticalUI();
+        updateVRHud();
+      });
+      document.getElementById('rds-density').addEventListener('input', (e) => {
+        state.rds.density = parseInt(e.target.value, 10);
+        generateRDS();
+        updateOpticalUI();
+      });
+      document.getElementById('rds-dynamic').addEventListener('change', (e) => {
+        state.rds.dynamic = e.target.checked;
+      });
+      document.getElementById('rds-adaptive').addEventListener('change', (e) => {
+        state.rds.adaptive = e.target.checked;
+      });
+      document.getElementById('rds-suppression').addEventListener('change', (e) => {
+        state.rds.suppression = e.target.checked;
+        generateRDS();
+      });
+
+      // Vergence Controls
+      document.getElementById('btn-mode-bo').addEventListener('click', () => {
+        setVergencePd(Math.max(2, Math.abs(state.vergence.pd) || 4));
+      });
+      document.getElementById('btn-mode-bi').addEventListener('click', () => {
+        setVergencePd(-Math.max(2, Math.min(16, Math.abs(state.vergence.pd) || 4)));
+      });
+      document.getElementById('verg-protocol').addEventListener('change', (e) => {
+        state.vergence.protocol = e.target.value;
+        state.vergence.running = false;
+        updateVergenceUI();
+      });
+      document.getElementById('verg-target').addEventListener('change', (e) => {
+        state.vergence.target = e.target.value;
+        generateVergenceStimulus();
+      });
+      document.getElementById('verg-pd-slider').addEventListener('input', (e) => {
+        setVergencePd(parseFloat(e.target.value));
+      });
+      document.getElementById('verg-speed').addEventListener('input', (e) => {
+        state.vergence.speedPdPerSec = parseFloat(e.target.value);
+        updateVergenceUI();
+      });
+      document.getElementById('verg-jump-sec').addEventListener('input', (e) => {
+        state.vergence.jumpIntervalSec = parseFloat(e.target.value);
+        updateVergenceUI();
+      });
+      document.getElementById('verg-suppression').addEventListener('change', (e) => {
+        state.vergence.suppression = e.target.checked;
+        generateVergenceStimulus();
+      });
+
+      document.getElementById('btn-pd-minus-1').addEventListener('click', () => setVergencePd(state.vergence.pd - 1));
+      document.getElementById('btn-pd-minus-half').addEventListener('click', () => setVergencePd(state.vergence.pd - 0.5));
+      document.getElementById('btn-pd-zero').addEventListener('click', () => setVergencePd(0));
+      document.getElementById('btn-pd-plus-half').addEventListener('click', () => setVergencePd(state.vergence.pd + 0.5));
+      document.getElementById('btn-pd-plus-1').addEventListener('click', () => setVergencePd(state.vergence.pd + 1));
+
+      document.getElementById('btn-verg-run').addEventListener('click', () => {
+        if (state.vergence.protocol === 'manual') {
+          state.vergence.protocol = 'smooth';
+          document.getElementById('verg-protocol').value = 'smooth';
+        }
+        state.vergence.running = !state.vergence.running;
+        updateVergenceUI();
+      });
+      document.getElementById('btn-verg-break').addEventListener('click', recordBreakPoint);
+      document.getElementById('btn-verg-recovery').addEventListener('click', recordRecoveryPoint);
+
+      // Optics
+      document.getElementById('opt-distance').addEventListener('input', (e) => {
+        state.distanceM = parseFloat(e.target.value);
+        updateVergencePositions();
+        updateOpticalUI();
+        updateVRHud();
+      });
+      document.getElementById('opt-size').addEventListener('input', (e) => {
+        state.planeSizeM = parseFloat(e.target.value);
+        updateVergencePositions();
+        updateOpticalUI();
+        updateVRHud();
+      });
+
+      // Stats Export / Clear
+      document.getElementById('btn-clear-log').addEventListener('click', () => {
+        state.logs = [];
+        saveLogs();
+        updateStatsView();
+        showToast('Журнал тренировок очищен.');
+      });
+      document.getElementById('btn-export-log').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.logs, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'vr_vision_trainer_log.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      // Keyboard Shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (state.activeTab === 'rds') {
+          if (e.key === 'ArrowUp' || e.key === '1') { e.preventDefault(); submitRdsAnswer(0); }
+          else if (e.key === 'ArrowDown' || e.key === '2') { e.preventDefault(); submitRdsAnswer(1); }
+          else if (e.key === 'ArrowLeft' || e.key === '3') { e.preventDefault(); submitRdsAnswer(2); }
+          else if (e.key === 'ArrowRight' || e.key === '4') { e.preventDefault(); submitRdsAnswer(3); }
+        } else if (state.activeTab === 'vergence') {
+          if (e.key === 'ArrowRight') { e.preventDefault(); setVergencePd(state.vergence.pd + 0.5); }
+          else if (e.key === 'ArrowLeft') { e.preventDefault(); setVergencePd(state.vergence.pd - 0.5); }
+          else if (e.key === ' ') {
+            e.preventDefault();
+            state.vergence.running = !state.vergence.running;
+            updateVergenceUI();
+          }
+        }
+      });
+
+      // Session Timer
+      setInterval(() => {
+        state.sessionSeconds += 1;
+        const m = String(Math.floor(state.sessionSeconds / 60)).padStart(2, '0');
+        const s = String(state.sessionSeconds % 60).padStart(2, '0');
+        document.getElementById('hud-timer').textContent = `${m}:${s}`;
+      }, 1000);
+
+      window.addEventListener('resize', handleResize);
+
+      // ===================== INIT =====================
+      window.onload = function () {
+        loadLogs();
+        checkWebXRSupport();
+        handleResize();
+        updateVergencePositions();
+        nextRdsTrial();
+        updateRdsStatsUI();
+        updateVergenceUI();
+        renderer.setAnimationLoop(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
+```
