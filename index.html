@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quest 3 Vision Trainer v16.0 (WebXR Clinical Suite)</title>
+  <title>Quest 3 Vision Trainer v16.1 (WebXR Clinical Suite)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -205,7 +205,7 @@
   </script>
 </head>
 <body>
-  <h1>Vision Trainer XR v16.0</h1>
+  <h1>Vision Trainer XR v16.1</h1>
   <span class="badge">13 модулей • Цикловергенция • Авто-протоколы • Дихоптическая VR-читалка • Размытие • Дневник</span>
   <p class="lead">Клинический дихоптический тренажёр для Meta Quest 3: 13 модулей, объёмная вергенция BO/BI + цикловергенция и мульти-модуляции, автоматические протоколы по таймлайну, дихоптическое VR-чтение своих текстов/книг, пенализация размытием, адаптивный Габор, RDS-стерео в ″ и дневник прогресса.</p>
 
@@ -369,8 +369,8 @@
         text: 'Без монокулярных контуров: один из 4 кругов (верх, низ, лево, право) выступает вперёд ТОЛЬКО при бинокулярном стереозрении. Наведи прицел на выступающий сектор и жми Trigger. Лестница 2-вверх/1-вниз: от 440″ до 44″.'
       },
       vergence: {
-        title: 'ВЕРГЕНЦИЯ 3D: BO/BI, Цикловергенция ±4.5°, Вертикаль и Комбо (3–5 мин)',
-        text: '4 подрежима: 1) BO/BI — объёмные кольца к себе (45Δ) и тоннель вдаль (24Δ); 2) Цикловергенция — контр-вращение L/R до ±4.5° для косых мышц; 3) Вертикальная фузия ±2.5Δ; 4) Мульти-модуляция Комбо (слежение + вергенция + цикло). Trigger фиксирует Разрыв/Восстановление; стик ◄► или кнопка в меню меняет подрежим.'
+        title: 'ВЕРГЕНЦИЯ 3D: BO до 80Δ, BI до 45Δ, Цикло ±8°, Верт ±4.5Δ, Комбо',
+        text: '6 подрежимов (переключай кнопкой «Верг: ...» или стиком ◄►): BO — только сведение до 80Δ; BI — только разведение до 45Δ; BO/BI — плавное чередование с паузой 3 с; Цикло ±8°; Верт ±4.5Δ; Комбо 3D (медленная волна ±24Δ). Смотри в центр и жми Trigger, когда начнёт двоиться (Разрыв), а затем когда снова сольётся (Восстановление).'
       },
       reader: {
         title: 'ДИХОПТИЧЕСКОЕ VR-ЧТЕНИЕ — Слова L/R, Строки L/R и Вергенция (5–15 мин)',
@@ -392,10 +392,12 @@
     const FLICKER_MODES = [0, 4, 6, 8];
     const BLUR_MODES = [0, 2, 4, 6];
     const VERGENCE_SUBMODES = [
-      { id: 'horiz', label: 'BO/BI' },
-      { id: 'cyclo', label: 'Цикло ±°' },
-      { id: 'vert',  label: 'Верт ±Δ' },
-      { id: 'combo', label: 'Комбо 3D' }
+      { id: 'bo_only', label: 'BO (Свед.)' },
+      { id: 'bi_only', label: 'BI (Разв.)' },
+      { id: 'horiz',   label: 'BO/BI' },
+      { id: 'cyclo',   label: 'Цикло ±8°' },
+      { id: 'vert',    label: 'Верт ±4.5Δ' },
+      { id: 'combo',   label: 'Комбо 3D' }
     ];
     const READER_MODES = [
       { id: 'words',    label: 'Слова L/R' },
@@ -409,35 +411,38 @@
       { px: 58, sivtsev: '0.35', arcmin: '13.0′', label: 'Очень крупный' }
     ];
     const ROUTINE_PRESETS = {
-      off: { name: 'Свободный режим', steps: [] },
+      off: { name: 'Свободный режим', desc: 'Авто-таймер отключён — выбирай любой из 13 модулей вручную.', steps: [] },
       antisupp: {
         name: 'Антисупрессия (10 мин)',
+        desc: 'Авто-программа против подавления слабого глаза. Стартует с 30 с Калибровки, затем сама переключает этапы по таймеру.',
         steps: [
-          { mode: 'calibration', duration: 90,  label: 'Калибровка Fusion Lock' },
-          { mode: 'shooter',     duration: 180, label: 'Тир MFBF (антисупрессия)' },
-          { mode: 'gabor',       duration: 180, label: 'Адаптивный Габор cpd' },
-          { mode: 'reader',      duration: 90,  label: 'VR-чтение (Слова L/R)', readerMode: 'words' },
-          { mode: 'relax',       duration: 60,  label: 'Релаксация вдаль' }
+          { mode: 'calibration', duration: 30,  label: 'Калибровка (30с)' },
+          { mode: 'shooter',     duration: 210, label: 'Тир MFBF (3.5м)' },
+          { mode: 'gabor',       duration: 180, label: 'Адаптивный Габор (3м)' },
+          { mode: 'reader',      duration: 120, label: 'Чтение Слова L/R (2м)', readerMode: 'words' },
+          { mode: 'relax',       duration: 60,  label: 'Релаксация вдаль (1м)' }
         ]
       },
       fusion: {
         name: 'Фузия + Стерео (12 мин)',
+        desc: 'Авто-программа развития объёмного зрения и фузионных резервов. Стартует с 30 с Калибровки, затем идёт по 6 этапам сама.',
         steps: [
-          { mode: 'calibration', duration: 90,  label: 'Калибровка призмы Δ' },
-          { mode: 'vergence',    duration: 150, label: 'Вергенция BO/BI', vergSub: 'horiz' },
-          { mode: 'vergence',    duration: 120, label: 'Цикловергенция ±4.5°', vergSub: 'cyclo' },
-          { mode: 'vergence',    duration: 120, label: 'Мульти-модуляция Комбо', vergSub: 'combo' },
-          { mode: 'stereo',      duration: 150, label: 'Стерео-тест RDS ″' },
-          { mode: 'relax',       duration: 90,  label: 'Релаксация вдаль' }
+          { mode: 'calibration', duration: 30,  label: 'Калибровка (30с)' },
+          { mode: 'vergence',    duration: 180, label: 'Вергенция BO/BI (3м)', vergSub: 'horiz' },
+          { mode: 'vergence',    duration: 120, label: 'Цикловергенция ±8° (2м)', vergSub: 'cyclo' },
+          { mode: 'vergence',    duration: 120, label: 'Комбо 3D (2м)', vergSub: 'combo' },
+          { mode: 'stereo',      duration: 180, label: 'Стерео-тест RDS (3м)' },
+          { mode: 'relax',       duration: 90,  label: 'Релаксация вдаль (1.5м)' }
         ]
       },
       relax_pc: {
         name: 'После ПК (8 мин)',
+        desc: 'Авто-программа снятия усталости и спазма аккомодации после экрана. Сразу запускает Восьмёрку и сама ведёт по 4 этапам.',
         steps: [
-          { mode: 'figure8',    duration: 120, label: 'Восьмёрка (плавное слежение)' },
-          { mode: 'gabor_zoom', duration: 150, label: 'Габор-Зум (портал глубины)' },
-          { mode: 'reader',     duration: 90,  label: 'VR-чтение (Вергенция BI)', readerMode: 'vergence' },
-          { mode: 'relax',      duration: 120, label: 'Релаксация вдаль' }
+          { mode: 'figure8',    duration: 120, label: 'Восьмёрка (2м)' },
+          { mode: 'gabor_zoom', duration: 150, label: 'Габор-Зум (2.5м)' },
+          { mode: 'reader',     duration: 90,  label: 'Чтение BI вдаль (1.5м)', readerMode: 'vergence' },
+          { mode: 'relax',      duration: 120, label: 'Релаксация вдаль (2м)' }
         ]
       }
     };
@@ -2425,6 +2430,7 @@
     const vergenceState = {
       dir: 'BO',
       phase: 'ramp_up',
+      holdTimer: 0,
       demandDelta: 0,
       cycloDeg: 0,
       vertDelta: 0,
@@ -2456,10 +2462,12 @@
       let isBO = (vergenceState.dir === 'BO');
       let depthNorm = 0.45;
 
-      if (sub === 'horiz') {
+      if (sub === 'horiz' || sub === 'bo_only' || sub === 'bi_only') {
+        if (sub === 'bo_only') isBO = true;
+        else if (sub === 'bi_only') isBO = false;
         const sign = isBO ? 1 : -1;
         halfShiftX = vergenceState.demandDelta * 0.01 * sign;
-        const maxD = isBO ? 45.0 : 24.0;
+        const maxD = isBO ? 80.0 : 45.0;
         depthNorm = 0.22 + 0.78 * Math.min(1, vergenceState.demandDelta / maxD);
       } else if (sub === 'cyclo') {
         const sign = (vergenceState.dir === 'BO') ? 1 : -1;
@@ -2473,15 +2481,15 @@
         depthNorm = 0.48;
       } else if (sub === 'combo') {
         const t = vergenceState.comboTime;
-        pursuitX = Math.sin(t * 0.65) * 0.36;
-        pursuitY = Math.sin(t * 1.30) * 0.16;
-        const waveDelta = Math.sin(t * 0.42) * 10.0;
+        pursuitX = Math.sin(t * 0.40) * 0.34;
+        pursuitY = Math.sin(t * 0.80) * 0.14;
+        const waveDelta = Math.sin(t * 0.16) * 24.0;
         vergenceState.demandDelta = Math.abs(waveDelta);
         isBO = waveDelta >= 0;
         halfShiftX = waveDelta * 0.01;
-        vergenceState.cycloDeg = Math.sin(t * 0.52) * 2.2;
+        vergenceState.cycloDeg = Math.sin(t * 0.24) * 3.0;
         rotZRad = THREE.MathUtils.degToRad(vergenceState.cycloDeg);
-        depthNorm = 0.30 + 0.65 * (Math.abs(waveDelta) / 10.0);
+        depthNorm = 0.25 + 0.72 * (Math.abs(waveDelta) / 24.0);
       }
 
       const zMid   = isBO ? (0.18 * depthNorm) : (-0.30 * depthNorm);
@@ -2517,15 +2525,20 @@
         updateVergenceVisuals();
         return;
       }
+      if (vergenceState.holdTimer > 0) {
+        vergenceState.holdTimer = Math.max(0, vergenceState.holdTimer - dt);
+        updateVergenceVisuals();
+        return;
+      }
       if (sub === 'cyclo') {
-        const rate = 0.35, maxDeg = 4.5;
+        const rate = 0.30, maxDeg = 8.0;
         if (vergenceState.phase === 'ramp_up') {
           vergenceState.cycloDeg = Math.min(maxDeg, vergenceState.cycloDeg + rate * dt);
-          if (vergenceState.cycloDeg >= maxDeg) { vergenceState.phase = 'ramp_down'; sfx.levelUp(); }
+          if (vergenceState.cycloDeg >= maxDeg) { vergenceState.phase = 'ramp_down'; vergenceState.holdTimer = 2.0; sfx.levelUp(); }
         } else {
-          vergenceState.cycloDeg = Math.max(0, vergenceState.cycloDeg - rate * 1.25 * dt);
+          vergenceState.cycloDeg = Math.max(0, vergenceState.cycloDeg - rate * 1.15 * dt);
           if (vergenceState.cycloDeg <= 0.05) {
-            vergenceState.cycloDeg = 0; vergenceState.phase = 'ramp_up';
+            vergenceState.cycloDeg = 0; vergenceState.phase = 'ramp_up'; vergenceState.holdTimer = 2.0;
             vergenceState.dir = (vergenceState.dir === 'BO') ? 'BI' : 'BO';
             sfx.click();
           }
@@ -2534,14 +2547,14 @@
         return;
       }
       if (sub === 'vert') {
-        const rate = 0.16, maxV = 2.5;
+        const rate = 0.15, maxV = 4.5;
         if (vergenceState.phase === 'ramp_up') {
           vergenceState.vertDelta = Math.min(maxV, vergenceState.vertDelta + rate * dt);
-          if (vergenceState.vertDelta >= maxV) { vergenceState.phase = 'ramp_down'; sfx.levelUp(); }
+          if (vergenceState.vertDelta >= maxV) { vergenceState.phase = 'ramp_down'; vergenceState.holdTimer = 2.0; sfx.levelUp(); }
         } else {
-          vergenceState.vertDelta = Math.max(0, vergenceState.vertDelta - rate * 1.25 * dt);
+          vergenceState.vertDelta = Math.max(0, vergenceState.vertDelta - rate * 1.15 * dt);
           if (vergenceState.vertDelta <= 0.03) {
-            vergenceState.vertDelta = 0; vergenceState.phase = 'ramp_up';
+            vergenceState.vertDelta = 0; vergenceState.phase = 'ramp_up'; vergenceState.holdTimer = 2.0;
             vergenceState.dir = (vergenceState.dir === 'BO') ? 'BI' : 'BO';
             sfx.click();
           }
@@ -2549,22 +2562,30 @@
         updateVergenceVisuals();
         return;
       }
-      const rate = vergenceState.dir === 'BO' ? 0.90 : 0.60;
-      const maxDelta = vergenceState.dir === 'BO' ? 45.0 : 24.0;
+      if (sub === 'bo_only') vergenceState.dir = 'BO';
+      else if (sub === 'bi_only') vergenceState.dir = 'BI';
+      const rate = vergenceState.dir === 'BO' ? 0.55 : 0.35;
+      const maxDelta = vergenceState.dir === 'BO' ? 80.0 : 45.0;
       if (vergenceState.phase === 'ramp_up') {
         vergenceState.demandDelta = Math.min(maxDelta, vergenceState.demandDelta + rate * dt);
         if (vergenceState.demandDelta >= maxDelta) {
           vergenceState.phase = 'ramp_down';
-          state.feedbackText = `Максимум ${vergenceState.dir}: ${maxDelta}Δ! Возврат...`;
+          vergenceState.holdTimer = 2.5;
+          state.feedbackText = `Максимум ${vergenceState.dir}: ${maxDelta}Δ! Пауза 2.5с и возврат...`;
           sfx.levelUp();
         }
       } else {
-        vergenceState.demandDelta = Math.max(0, vergenceState.demandDelta - rate * 1.25 * dt);
+        vergenceState.demandDelta = Math.max(0, vergenceState.demandDelta - rate * 1.15 * dt);
         if (vergenceState.demandDelta <= 0.05) {
           vergenceState.demandDelta = 0;
           vergenceState.phase = 'ramp_up';
-          vergenceState.dir = (vergenceState.dir === 'BO') ? 'BI' : 'BO';
-          state.feedbackText = `Смена на ${vergenceState.dir === 'BO' ? 'BO (конус к себе)' : 'BI (тоннель вдаль)'}`;
+          vergenceState.holdTimer = 3.0;
+          if (sub === 'horiz') {
+            vergenceState.dir = (vergenceState.dir === 'BO') ? 'BI' : 'BO';
+            state.feedbackText = `Пауза 3с → ${vergenceState.dir === 'BO' ? 'BO (сведение к себе)' : 'BI (разведение вдаль)'}`;
+          } else {
+            state.feedbackText = `Пауза 3с → новый подход ${vergenceState.dir}`;
+          }
           sfx.click();
         }
       }
@@ -2630,7 +2651,8 @@
         else vergenceState.lastRecBI = d;
         vergenceState.demandDelta = 0;
         vergenceState.phase = 'ramp_up';
-        vergenceState.dir = (vergenceState.dir === 'BO') ? 'BI' : 'BO';
+        vergenceState.holdTimer = 2.5;
+        if (sub === 'horiz') vergenceState.dir = (vergenceState.dir === 'BO') ? 'BI' : 'BO';
         stats.hits++;
         state.feedbackText = `Восстановление: ${d}Δ! Далее → ${vergenceState.dir}`;
         sfx.hit(); pulseHaptics('dominant', 0.55, 55);
@@ -3017,7 +3039,7 @@
 
       drawRoundedRect(mCtx, 336, 33, 84, 30, 8, 'rgba(56, 189, 248, 0.22)', '#38bdf8', 2);
       mCtx.fillStyle = '#7dd3fc'; mCtx.font = '800 20px sans-serif'; mCtx.textAlign = 'center'; mCtx.textBaseline = 'middle';
-      mCtx.fillText('v16.0', 378, 48);
+      mCtx.fillText('v16.1', 378, 48);
 
       mCtx.fillStyle = '#cbd5e1'; mCtx.font = '600 19px sans-serif'; mCtx.textAlign = 'right';
       mCtx.fillText('B / Y — скрыть или показать меню (автопауза)', 1000, 50);
@@ -3087,12 +3109,64 @@
         512, 426
       );
 
-      const guide = MODE_GUIDES[state.mode];
-      drawRoundedRect(mCtx, 24, 460, 976, 344, 16, '#0d1526', '#2563eb', 2);
-      mCtx.fillStyle = '#7dd3fc'; mCtx.font = '700 22px sans-serif'; mCtx.textAlign = 'left'; mCtx.textBaseline = 'alphabetic';
-      mCtx.fillText(guide.title, 48, 502);
+      let boxTitle = MODE_GUIDES[state.mode].title;
+      let boxText = MODE_GUIDES[state.mode].text;
+      let boxBorder = '#2563eb';
+      let boxTitleCol = '#7dd3fc';
+
+      if (hoveredBtnId) {
+        if (hoveredBtnId.startsWith('mode_')) {
+          const hm = hoveredBtnId.replace('mode_', '');
+          if (MODE_GUIDES[hm]) { boxTitle = MODE_GUIDES[hm].title; boxText = MODE_GUIDES[hm].text; }
+        } else if (hoveredBtnId.startsWith('routine_')) {
+          const hr = hoveredBtnId.replace('routine_', '');
+          const rp = ROUTINE_PRESETS[hr];
+          if (rp) {
+            boxBorder = '#a78bfa'; boxTitleCol = '#ddd6fe';
+            boxTitle = `АВТО-ПРОТОКОЛ: ${rp.name}`;
+            const chain = rp.steps.length ? ' Этапы: ' + rp.steps.map((s, i) => `${i + 1}) ${s.label}`).join(' → ') + '.' : '';
+            boxText = rp.desc + chain;
+          }
+        } else if (hoveredBtnId === 'cycle_flicker') {
+          boxBorder = '#f59e0b'; boxTitleCol = '#fde68a';
+          boxTitle = 'ФЛИКЕР (Антисупрессия 4 / 6 / 8 Гц)';
+          boxText = 'Включает мягкое мерцание цели ТОЛЬКО для слабого глаза (в Тире, Волне, Радаре, Восьмёрке и Габоре). Мозг рефлекторно переключает внимание на мерцающий объект, пробивая подавление (супрессию) слабого глаза. В режиме «Оба (50/50)» не действует.';
+        } else if (hoveredBtnId === 'cycle_blur') {
+          boxBorder = '#f59e0b'; boxTitleCol = '#fde68a';
+          boxTitle = 'РАЗМЫТИЕ СИЛЬНОГО ГЛАЗА (Оптическая пенализация 2–6 px)';
+          boxText = 'Слегка размывает изображение для сильного глаза, оставляя чёткую картинку для слабого (работает в «Чтении VR» и «Габор-Зуме» при выбранном слабом глазе). Мягкая VR-альтернатива заклейке глаза: оба глаза открыты, но чёткость даёт слабый глаз.';
+        } else if (hoveredBtnId === 'pinball_speed' && state.mode === 'vergence') {
+          boxBorder = '#c084fc'; boxTitleCol = '#e9d5ff';
+          boxTitle = 'ПОДРЕЖИМ ВЕРГЕНЦИИ 3D (6 вариантов)';
+          boxText = 'Переключает тип нагрузки: BO — только сведение глаз к себе до 80Δ; BI — только разведение вдаль до 45Δ; BO/BI — плавное чередование с паузой 3 с; Цикло ±8° — вращение для косых мышц; Верт ±4.5Δ — вертикальная фузия; Комбо 3D — слежение + волна ±24Δ.';
+        } else if (hoveredBtnId.startsWith('eye_')) {
+          boxBorder = '#10b981'; boxTitleCol = '#6ee7b7';
+          boxTitle = 'ВЫБОР ГЛАЗА (Дихоптический баланс)';
+          boxText = 'Укажи свой слабый глаз (для него объект яркий, а для сильного можно снизить контраст и включить размытие/фликер) — либо выбери «Оба (50/50)» для симметричной тренировки бинокулярной фузии и стереозрения.';
+        } else if (hoveredBtnId === 'vr_theme') {
+          boxTitle = 'ФОН ОКРУЖЕНИЯ: VR Серый / VR Космос';
+          boxText = 'Серый (#808080) идеален для решёток Габора, Стерео RDS и точного баланса контраста. Космос — более комфортный тёмный фон для игр, Вергенции 3D и релаксации.';
+        } else if (hoveredBtnId === 'toggle_hand') {
+          boxTitle = 'ВЕДУЩАЯ РУКА (Правша / Левша)';
+          boxText = 'Меняет местами контроллеры: ведущая рука держит лазер/бластер, нажимает Trigger и меняет контраст; неведущая рука управляет призмой (Δ) и листает страницы назад в Чтении VR.';
+        }
+      } else if (routineState.active && state.routineId !== 'off') {
+        const rp = ROUTINE_PRESETS[state.routineId];
+        if (rp && rp.steps.length) {
+          boxBorder = '#a78bfa'; boxTitleCol = '#ddd6fe';
+          const curStep = rp.steps[routineState.stepIdx];
+          const rem = Math.max(0, Math.ceil((curStep ? curStep.duration : 0) - routineState.stepElapsed));
+          boxTitle = `${rp.name} • Этап ${routineState.stepIdx + 1}/${rp.steps.length}: ${curStep ? curStep.label : ''} (${rem}с)`;
+          const chain = rp.steps.map((s, i) => (i === routineState.stepIdx ? `▶ ${s.label}` : s.label)).join(' → ');
+          boxText = `${chain}.  ${MODE_GUIDES[state.mode].text}`;
+        }
+      }
+
+      drawRoundedRect(mCtx, 24, 460, 976, 344, 16, '#0d1526', boxBorder, 2);
+      mCtx.fillStyle = boxTitleCol; mCtx.font = '700 22px sans-serif'; mCtx.textAlign = 'left'; mCtx.textBaseline = 'alphabetic';
+      mCtx.fillText(boxTitle, 48, 502);
       mCtx.fillStyle = '#f1f5f9'; mCtx.font = '500 21px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      drawWrappedText(mCtx, guide.text, 48, 546, 928, 34);
+      drawWrappedText(mCtx, boxText, 48, 546, 928, 34);
 
       mCtx.fillStyle = '#94a3b8'; mCtx.font = '600 17px sans-serif'; mCtx.textAlign = 'center';
       mCtx.fillText('Grip — центровка  •  Неведущий стик — призма (Δ)  •  Ведущий стик — контраст / подрежим  •  Протоколы сами меняют этапы', 512, 842);
