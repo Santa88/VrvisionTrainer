@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quest 3 Vision Trainer v16.1 (WebXR Clinical Suite)</title>
+  <title>Quest 3 Vision Trainer v17.0 (WebXR Clinical Suite)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -205,8 +205,8 @@
   </script>
 </head>
 <body>
-  <h1>Vision Trainer XR v16.1</h1>
-  <span class="badge">13 модулей • Цикловергенция • Авто-протоколы • Дихоптическая VR-читалка • Размытие • Дневник</span>
+  <h1>Vision Trainer XR v17.0</h1>
+  <span class="badge">14 модулей • Шульте VR • Стерео 3D (Фигуры / Живой шум / Тир 2×2) • Чтение VR (Ручная Δ + Книги) • Авто-протоколы</span>
   <p class="lead">Клинический дихоптический тренажёр для Meta Quest 3: 13 модулей, объёмная вергенция BO/BI + цикловергенция и мульти-модуляции, автоматические протоколы по таймлайну, дихоптическое VR-чтение своих текстов/книг, пенализация размытием, адаптивный Габор, RDS-стерео в ″ и дневник прогресса.</p>
 
   <div class="btn-row">
@@ -216,6 +216,27 @@
   </div>
   <p class="note"><b>Совет:</b> для «Габора», «Стерео-теста» и точного баланса контраста лучше подходит <b>VR (Серый)</b>, для игр и релаксации — <b>VR (Космос)</b>. Переключать фон, ведущую руку и фликер можно прямо в 3D-меню.</p>
   <div id="status"></div>
+
+  <div class="card" id="reader-card" style="border-color:#0284c7; box-shadow:0 0 0 1px rgba(56,189,248,0.22);">
+    <div class="card-header">
+      <h3 style="color:#7dd3fc;">📚 Книги и тексты для «Чтения VR» (.txt / .md / .fb2)</h3>
+      <div class="btn-row" style="margin-bottom:0; gap:6px;">
+        <button class="btn-sec" id="btn-reader-upload" style="background:#0284c7; color:#fff; border-color:#38bdf8;">Загрузить файл (.txt/.md/.fb2)</button>
+        <button class="btn-sec" id="btn-reader-preset-0">Текст 1 (Зрение)</button>
+        <button class="btn-sec" id="btn-reader-preset-1">Текст 2 (Проза)</button>
+        <button class="btn-sec" id="btn-reader-preset-2">Текст 3 (Цифры)</button>
+        <input type="file" id="reader-file-input" class="file-input" accept=".txt,.md,.fb2,.text" />
+      </div>
+    </div>
+    <p style="font-size:0.82rem; color:#cbd5e1; margin-bottom:8px; line-height:1.4;">
+      <b>Как добавить книгу:</b> нажми <b>«📂 Загрузить книгу / файл»</b> (поддерживаются <code>.txt</code>, <code>.md</code>, <code>.fb2</code> из памяти Quest 3) или вставь текст ниже и нажми «Сохранить». Текст сохраняется в браузере и сразу открывается в VR-модуле <b>«Чтение VR»</b> (режимы: Слова L/R, Строки L/R, Волна BI, <b>Ручная фикс. Δ</b>, Слова+BI).
+    </p>
+    <textarea id="reader-textarea" class="reader-textarea" placeholder="Вставьте сюда любой текст или загрузите файл .txt / .md / .fb2..."></textarea>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px;">
+      <span id="reader-meta" style="font-size:0.78rem; color:#94a3b8;">Готово к VR-чтению</span>
+      <button class="btn-sec" id="btn-reader-save" style="background:#059669; color:#fff; border-color:#34d399;">Сохранить текст для VR</button>
+    </div>
+  </div>
 
   <div class="card" id="diary-card">
     <div class="card-header">
@@ -283,24 +304,6 @@
     </div>
   </div>
 
-  <div class="card" id="reader-card">
-    <div class="card-header">
-      <h3>Дихоптическая VR-читалка (TXT / MD / FB2 или свой текст)</h3>
-      <div class="btn-row" style="margin-bottom:0; gap:6px;">
-        <button class="btn-sec" id="btn-reader-preset-0">Текст 1 (Зрение)</button>
-        <button class="btn-sec" id="btn-reader-preset-1">Текст 2 (Проза)</button>
-        <button class="btn-sec" id="btn-reader-preset-2">Текст 3 (Цифры)</button>
-        <button class="btn-sec" id="btn-reader-upload">Загрузить файл</button>
-        <input type="file" id="reader-file-input" class="file-input" accept=".txt,.md,.fb2,.text" />
-      </div>
-    </div>
-    <textarea id="reader-textarea" class="reader-textarea" placeholder="Вставьте любой текст или книгу для дихоптического чтения в Quest 3..."></textarea>
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <span class="reader-meta" id="reader-meta">Готово к чтению в VR</span>
-      <button class="btn-sec" id="btn-reader-save">Сохранить текст для VR</button>
-    </div>
-  </div>
-
   <div class="card">
     <h3>Управление контроллерами Quest 3</h3>
     <ul>
@@ -365,16 +368,20 @@
         text: 'Сфера уплывает на 7 м с мягким разведением осей глаз и сохранением вашей призмы. Две метки (сверху левый, снизу правый) позволяют контролировать слияние вдали. Цикл: вдох 4с → выдох 6с → моргание 6с → возврат.'
       },
       stereo: {
-        title: 'СТЕРЕО-ТЕСТ (RDS) — случайноточечная стереоострота в ″ (2–3 мин)',
-        text: 'Без монокулярных контуров: один из 4 кругов (верх, низ, лево, право) выступает вперёд ТОЛЬКО при бинокулярном стереозрении. Наведи прицел на выступающий сектор и жми Trigger. Лестница 2-вверх/1-вниз: от 440″ до 44″.'
+        title: 'СТЕРЕО RDS 3D: Фигуры 3D / Живой шум 15 Гц / Тир 2×2 (440″ → 20″)',
+        text: '3 подрежима (переключай кнопкой в меню или стиком ◄►): 1) Фигуры 3D — скрытые Круг, Звезда, Треугольник, Кольцо Ландольта и Стрелка (выпуклые и вогнутые); 2) Живой шум — динамические точки 15 Гц (stereomotion); 3) Тир 2×2 — найди и сбей 1 из 4 карточек со скрытой 3D-фигурой!'
       },
       vergence: {
         title: 'ВЕРГЕНЦИЯ 3D: BO до 80Δ, BI до 45Δ, Цикло ±8°, Верт ±4.5Δ, Комбо',
         text: '6 подрежимов (переключай кнопкой «Верг: ...» или стиком ◄►): BO — только сведение до 80Δ; BI — только разведение до 45Δ; BO/BI — плавное чередование с паузой 3 с; Цикло ±8°; Верт ±4.5Δ; Комбо 3D (медленная волна ±24Δ). Смотри в центр и жми Trigger, когда начнёт двоиться (Разрыв), а затем когда снова сольётся (Восстановление).'
       },
       reader: {
-        title: 'ДИХОПТИЧЕСКОЕ VR-ЧТЕНИЕ — Слова L/R, Строки L/R и Вергенция (5–15 мин)',
-        text: 'Читай встроенные тексты или свои книги (TXT/MD/FB2, загружаются на стартовой странице). В режимах «Слова L/R» и «Строки L/R» части текста разделены между глазами (мозг объединяет оба глаза для чтения); в режиме «Вергенция» страница мягко дышит по глубине. Ведущий Trigger — след. стр., неведущий Trigger — пред. стр., стик ◄► — шрифт (Сивцев).'
+        title: 'ЧТЕНИЕ VR: Слова L/R, Строки L/R, Волна BI, Ручная фикс. Δ и Слова+BI',
+        text: 'Загружай книги (.txt/.md/.fb2) прямо вверху главной страницы. 5 подрежимов (кнопка в меню): Слова L/R, Строки L/R, Волна BI, Ручная Δ (фиксированное сведение BO до +30Δ или разведение BI до −20Δ — регулируется ведущим стиком ▲▼!) и Слова+BI. Trigger — след./пред. стр., стик ◄► — размер шрифта.'
+      },
+      schulte: {
+        title: 'ТАБЛИЦА ШУЛЬТЕ VR: Дихоптика L/R и Стерео 3D (2–3 мин)',
+        text: 'Смотри в зелёную точку в центре и находи числа по порядку (1 → 25 или 1 → 16) боковым зрением, не крутя головой (контроль 7.5°). Наведи луч и жми Trigger. 3 подрежима (кнопка в меню или стик ◄►): Дихопт 5×5 (нечётные — левому глазу, чётные — правому), Стерео 5×5 (3 уровня глубины) и Дихопт 4×4.'
       }
     };
 
@@ -383,7 +390,7 @@
       wave: 'Волна', intercept: '3D-перехват', radar: 'Радар',
       gabor: 'Габор', gabor_zoom: 'Габор-Зум', pinball: 'Пинбол',
       relax: 'Релаксация', stereo: 'Стерео ″', vergence: 'Вергенция',
-      reader: 'Чтение VR'
+      reader: 'Чтение VR', schulte: 'Шульте VR'
     };
 
     const GUN_NAMES = { raygun: 'Бластер', toony: 'Весельчак', blunder: 'Мушкетон' };
@@ -402,7 +409,19 @@
     const READER_MODES = [
       { id: 'words',    label: 'Слова L/R' },
       { id: 'lines',    label: 'Строки L/R' },
-      { id: 'vergence', label: 'Вергенция BI' }
+      { id: 'vergence', label: 'Волна BI' },
+      { id: 'manual',   label: 'Ручная Δ' },
+      { id: 'words_bi', label: 'Слова+BI' }
+    ];
+    const STEREO_SUBMODES = [
+      { id: 'shapes',  label: 'Фигуры 3D' },
+      { id: 'dynamic', label: 'Живой шум' },
+      { id: 'grid2x2', label: 'Тир 2×2' }
+    ];
+    const SCHULTE_SUBMODES = [
+      { id: 'dichoptic5', label: 'Дихопт 5×5' },
+      { id: 'stereo5',    label: 'Стерео 5×5' },
+      { id: 'classic4',   label: 'Дихопт 4×4' }
     ];
     const READER_FONT_SIZES = [
       { px: 28, sivtsev: '0.8', arcmin: '6.3′', label: 'Мелкий' },
@@ -519,8 +538,12 @@
       flickerHz: 0,
       strongBlurPx: 0,
       vergenceSubmode: 'horiz',
+      stereoSubmode: 'shapes',
+      schulteSubmode: 'dichoptic5',
       readerMode: 'words',
+      readerManualDelta: -4.0,
       readerFontIdx: 1,
+      bestSchulteSec: null,
       routineId: 'off',
       contrast: 50,
       prismX: 0,
@@ -2271,17 +2294,29 @@
     stereoFrame.position.z = -0.002;
     stereoFrame.layers.set(0);
 
-    const stereoState = { levelIdx: 0, streak: 0, targetQuad: 0 };
-    // 4 сектора: 0=Верх, 1=Низ, 2=Лево, 3=Право
+    const stereoState = {
+      levelIdx: 0, streak: 0, targetQuad: 0,
+      shapeId: 'circle', shapeName: 'Круг',
+      isConvex: true, landoltGap: 0,
+      dynTimer: 0, dynPhase: 0
+    };
+    const STEREO_SHAPES = [
+      { id: 'circle',   name: 'Круг' },
+      { id: 'star',     name: 'Звезда' },
+      { id: 'triangle', name: 'Треугольник' },
+      { id: 'landolt',  name: 'Кольцо C' },
+      { id: 'arrow',    name: 'Стрелка' }
+    ];
     const STEREO_QUADS = [
-      { id: 0, name: 'Верх',  cx: 512, cy: 256, lx: 0,     ly:  0.11 },
-      { id: 1, name: 'Низ',   cx: 512, cy: 768, lx: 0,     ly: -0.11 },
-      { id: 2, name: 'Лево',  cx: 256, cy: 512, lx: -0.11, ly:  0    },
-      { id: 3, name: 'Право', cx: 768, cy: 512, lx:  0.11, ly:  0    }
+      { id: 0, name: 'Верх',  gridName: 'Верх-Лево',  cx: 512, cy: 256, lx: 0,     ly:  0.11, gx: 256, gy: 256, glx: -0.11, gly:  0.11 },
+      { id: 1, name: 'Низ',   gridName: 'Верх-Право', cx: 512, cy: 768, lx: 0,     ly: -0.11, gx: 768, gy: 256, glx:  0.11, gly:  0.11 },
+      { id: 2, name: 'Лево',  gridName: 'Низ-Лево',   cx: 256, cy: 512, lx: -0.11, ly:  0,    gx: 256, gy: 768, glx: -0.11, gly: -0.11 },
+      { id: 3, name: 'Право', gridName: 'Низ-Право',  cx: 768, cy: 512, lx:  0.11, ly:  0,    gx: 768, gy: 768, glx:  0.11, gly: -0.11 }
     ];
     const stereoHitboxes = [];
+    const stereoTicks = [];
     STEREO_QUADS.forEach(q => {
-      const hb = new THREE.Mesh(new THREE.CircleGeometry(0.088, 20), new THREE.MeshBasicMaterial({ visible: false }));
+      const hb = new THREE.Mesh(new THREE.CircleGeometry(0.095, 20), new THREE.MeshBasicMaterial({ visible: false }));
       hb.position.set(q.lx, q.ly, 0.005);
       hb.layers.set(0);
       hb.userData.quadId = q.id;
@@ -2292,8 +2327,17 @@
       tick.position.set(q.lx * 2.35, q.ly * 2.35, 0);
       tick.layers.set(0);
       stereoGroup.add(tick);
+      stereoTicks.push(tick);
     });
     stereoGroup.add(stereoFrame, stereoMeshL, stereoMeshR);
+
+    function syncStereoHitboxLayout() {
+      const isGrid = (state.stereoSubmode === 'grid2x2');
+      STEREO_QUADS.forEach((q, i) => {
+        stereoHitboxes[i].position.set(isGrid ? q.glx : q.lx, isGrid ? q.gly : q.ly, 0.005);
+        stereoTicks[i].visible = !isGrid;
+      });
+    }
 
     function updateStereoPrism() {
       const offL = getPrismOffsetForEye(1, 2.0);
@@ -2302,58 +2346,126 @@
       stereoMeshR.position.set(offR.x, offR.y, 0);
     }
 
-    function generateRDSRound() {
-      stereoState.targetQuad = Math.floor(Math.random() * 4);
+    function isPointInStereoShape(dx, dy, R, shapeId, gapDir) {
+      const r2 = dx * dx + dy * dy;
+      if (r2 > R * R) return false;
+      if (shapeId === 'circle') return true;
+      if (shapeId === 'landolt') {
+        const r = Math.sqrt(r2);
+        if (r < R * 0.45 || r > R) return false;
+        const ang = Math.atan2(dy, dx);
+        const targetAng = [ -Math.PI / 2, Math.PI / 2, Math.PI, 0 ][gapDir % 4];
+        let diff = Math.abs(ang - targetAng);
+        if (diff > Math.PI) diff = 2 * Math.PI - diff;
+        return diff > 0.38;
+      }
+      if (shapeId === 'triangle') {
+        const ny = dy / R, nx = dx / R;
+        return ny <= 0.72 && ny >= -0.82 && Math.abs(nx) <= (ny + 0.82) * 0.62;
+      }
+      if (shapeId === 'star') {
+        const r = Math.sqrt(r2) / R;
+        const ang = Math.atan2(dy, dx) + Math.PI / 2;
+        const lim = 0.46 + 0.50 * Math.pow(0.5 + 0.5 * Math.cos(ang * 5), 1.4);
+        return r <= lim;
+      }
+      if (shapeId === 'arrow') {
+        const nx = dx / R, ny = dy / R;
+        const inHead = (ny <= 0.05 && ny >= -0.85 && Math.abs(nx) <= (ny + 0.85) * 0.92);
+        const inShaft = (ny > 0.05 && ny <= 0.82 && Math.abs(nx) <= 0.28);
+        return inHead || inShaft;
+      }
+      return true;
+    }
+
+    const _rdsGridN = RDS_SIZE / RDS_DOT;
+    const _rdsBaseGrid = new Uint8Array(_rdsGridN * _rdsGridN);
+    let _rdsImgL = null, _rdsImgR = null;
+
+    function renderRDSFrame(driftX = 0, driftY = 0) {
       const q = STEREO_QUADS[stereoState.targetQuad];
       const lvl = STEREO_LEVELS[stereoState.levelIdx];
-      const shift = lvl.shiftPx; // суммарный бинокулярный сдвиг в пикселях (перекрёстная диспаратность -> выступает вперёд)
-      const leftShift = Math.floor(shift / 2);
-      const rightShift = shift - leftShift;
+      const isGrid = (state.stereoSubmode === 'grid2x2');
+      const shift = lvl.shiftPx;
+      const sign = stereoState.isConvex ? 1 : -1;
+      const leftShift = Math.floor(shift / 2) * sign;
+      const rightShift = (shift - Math.floor(shift / 2)) * sign;
 
-      const gridN = RDS_SIZE / RDS_DOT;
-      const baseGrid = new Uint8Array(gridN * gridN);
-      for (let i = 0; i < baseGrid.length; i++) baseGrid[i] = Math.random() < 0.5 ? 235 : 22;
+      for (let i = 0; i < _rdsBaseGrid.length; i++) _rdsBaseGrid[i] = Math.random() < 0.5 ? 235 : 22;
 
-      const imgL = rdsCtxL.createImageData(RDS_SIZE, RDS_SIZE);
-      const imgR = rdsCtxR.createImageData(RDS_SIZE, RDS_SIZE);
-      const dL = imgL.data, dR = imgR.data;
+      if (!_rdsImgL) _rdsImgL = rdsCtxL.createImageData(RDS_SIZE, RDS_SIZE);
+      if (!_rdsImgR) _rdsImgR = rdsCtxR.createImageData(RDS_SIZE, RDS_SIZE);
+      const dL = _rdsImgL.data, dR = _rdsImgR.data;
 
-      // Базовый шум (одинаковый в обоих глазах = нулевая диспаратность)
       for (let y = 0; y < RDS_SIZE; y++) {
-        const gy = (y >> 2) * gridN;
+        const gy = (y >> 2) * _rdsGridN;
+        const isGridSepY = isGrid && Math.abs(y - 512) < 8;
         for (let x = 0; x < RDS_SIZE; x++) {
-          const val = baseGrid[gy + (x >> 2)];
+          const isGridSepX = isGrid && Math.abs(x - 512) < 8;
           const idx = (y * RDS_SIZE + x) * 4;
-          dL[idx] = dL[idx + 1] = dL[idx + 2] = val; dL[idx + 3] = 255;
-          dR[idx] = dR[idx + 1] = dR[idx + 2] = val; dR[idx + 3] = 255;
+          if (isGridSepX || isGridSepY) {
+            dL[idx] = 56; dL[idx + 1] = 189; dL[idx + 2] = 248; dL[idx + 3] = 255;
+            dR[idx] = 56; dR[idx + 1] = 189; dR[idx + 2] = 248; dR[idx + 3] = 255;
+          } else {
+            const val = _rdsBaseGrid[gy + (x >> 2)];
+            dL[idx] = dL[idx + 1] = dL[idx + 2] = val; dL[idx + 3] = 255;
+            dR[idx] = dR[idx + 1] = dR[idx + 2] = val; dR[idx + 3] = 255;
+          }
         }
       }
 
-      // Сдвигаем точки внутри выбранного круга (радиус 148 px):
-      // Для перекрёстной диспаратности (круг ближе): в левом глазу сдвиг ВПРАВО (+leftShift), в правом ВЛЕВО (-rightShift)
-      const R = 148, R2 = R * R;
-      for (let y = Math.max(0, q.cy - R); y < Math.min(RDS_SIZE, q.cy + R); y++) {
-        const dy = y - q.cy;
-        const gy = (y >> 2) * gridN;
-        for (let x = Math.max(0, q.cx - R); x < Math.min(RDS_SIZE, q.cx + R); x++) {
-          const dx = x - q.cx;
-          if (dx * dx + dy * dy <= R2) {
+      const cx = Math.round((isGrid ? q.gx : q.cx) + driftX);
+      const cy = Math.round((isGrid ? q.gy : q.cy) + driftY);
+      const R = isGrid ? 132 : 148;
+      const yMin = Math.max(0, cy - R), yMax = Math.min(RDS_SIZE, cy + R);
+      const xMin = Math.max(0, cx - R), xMax = Math.min(RDS_SIZE, cx + R);
+
+      for (let y = yMin; y < yMax; y++) {
+        const dy = y - cy;
+        const gy = (y >> 2) * _rdsGridN;
+        for (let x = xMin; x < xMax; x++) {
+          const dx = x - cx;
+          if (isPointInStereoShape(dx, dy, R, stereoState.shapeId, stereoState.landoltGap)) {
             const idx = (y * RDS_SIZE + x) * 4;
             const srcXL = Math.max(0, Math.min(RDS_SIZE - 1, x - leftShift));
             const srcXR = Math.max(0, Math.min(RDS_SIZE - 1, x + rightShift));
-            const vL = baseGrid[gy + (srcXL >> 2)];
-            const vR = baseGrid[gy + (srcXR >> 2)];
+            const vL = _rdsBaseGrid[gy + (srcXL >> 2)];
+            const vR = _rdsBaseGrid[gy + (srcXR >> 2)];
             dL[idx] = dL[idx + 1] = dL[idx + 2] = vL;
             dR[idx] = dR[idx + 1] = dR[idx + 2] = vR;
           }
         }
       }
 
-      rdsCtxL.putImageData(imgL, 0, 0);
-      rdsCtxR.putImageData(imgR, 0, 0);
+      rdsCtxL.putImageData(_rdsImgL, 0, 0);
+      rdsCtxR.putImageData(_rdsImgR, 0, 0);
       rdsTexL.needsUpdate = true;
       rdsTexR.needsUpdate = true;
-      updateStereoPrism();
+    }
+
+    function generateRDSRound() {
+      stereoState.targetQuad = Math.floor(Math.random() * 4);
+      const sh = STEREO_SHAPES[Math.floor(Math.random() * STEREO_SHAPES.length)];
+      stereoState.shapeId = sh.id;
+      stereoState.shapeName = sh.name;
+      stereoState.landoltGap = Math.floor(Math.random() * 4);
+      stereoState.isConvex = (state.stereoSubmode === 'grid2x2') ? true : (Math.random() < 0.65);
+      stereoState.dynTimer = 0;
+      stereoState.dynPhase = 0;
+      syncStereoHitboxLayout();
+      renderRDSFrame(0, 0);
+    }
+
+    function updateStereoDynamic(dt) {
+      if (state.stereoSubmode !== 'dynamic') return;
+      stereoState.dynPhase += dt * 2.2;
+      stereoState.dynTimer += dt;
+      if (stereoState.dynTimer >= 0.068) {
+        stereoState.dynTimer = 0;
+        const driftX = Math.sin(stereoState.dynPhase) * 26;
+        const driftY = Math.cos(stereoState.dynPhase * 1.3) * 18;
+        renderRDSFrame(driftX, driftY);
+      }
     }
 
     // =========================================================================
@@ -2688,15 +2800,8 @@
     readerMeshL.layers.set(1);
     readerMeshR.layers.set(2);
 
-    const readerFrame = new THREE.Group();
-    const rfEdgeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75, fog: false });
-    const rfTop = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.012, 0.008), rfEdgeMat); rfTop.position.set(0, 0.462, -0.004);
-    const rfBot = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.012, 0.008), rfEdgeMat); rfBot.position.set(0, -0.462, -0.004);
-    const rfLeft = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.936, 0.008), rfEdgeMat); rfLeft.position.set(-0.694, 0, -0.004);
-    const rfRight = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.936, 0.008), rfEdgeMat); rfRight.position.set(0.694, 0, -0.004);
-    readerFrame.add(rfTop, rfBot, rfLeft, rfRight);
-    readerFrame.traverse(o => o.layers.set(0));
-    readerGroup.add(readerFrame, readerMeshL, readerMeshR);
+    // Рамка рисуется прямо на текстурах L и R, чтобы идеально сливаться с текстом при любой вергенции (без двоения!)
+    readerGroup.add(readerMeshL, readerMeshR);
 
     const readerState = {
       rawText: READER_PRESET_TEXTS[0],
@@ -2761,12 +2866,16 @@
       ctx.filter = 'none';
       ctx.fillStyle = state.vrTheme === 'grey' ? '#1e293b' : '#0b1220';
       ctx.fillRect(0, 0, READER_W, READER_H);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, READER_W - 8, READER_H - 8);
 
       ctx.fillStyle = '#38bdf8';
       ctx.font = '700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       const rmObj = READER_MODES.find(r => r.id === state.readerMode) || READER_MODES[0];
-      ctx.fillText(`VR-ЧТЕНИЕ • ${rmObj.label} • Шрифт: Сивцев ${fCfg.sivtsev} (${fCfg.arcmin})`, 46, 38);
+      const manStr = state.readerMode === 'manual' ? ` (${state.readerManualDelta >= 0 ? 'BO +' : 'BI '}${state.readerManualDelta.toFixed(1)}Δ)` : '';
+      ctx.fillText(`VR-ЧТЕНИЕ • ${rmObj.label}${manStr} • Сивцев ${fCfg.sivtsev} (${fCfg.arcmin})`, 46, 38);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#94a3b8';
       ctx.fillText(`Стр. ${readerState.pageIdx + 1} / ${readerState.pages.length}`, READER_W - 46, 38);
@@ -2790,7 +2899,7 @@
         words.forEach(w => {
           let showWord = true;
           let alpha = cAlpha;
-          if (state.readerMode === 'words') {
+          if (state.readerMode === 'words' || state.readerMode === 'words_bi') {
             const forLeft = (globalWordIdx % 2 === 0);
             showWord = (isLeft === forLeft);
           } else if (state.readerMode === 'lines') {
@@ -2811,7 +2920,10 @@
       ctx.fillStyle = '#64748b';
       ctx.font = '600 19px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Ведущий Trigger: след. стр.  •  Неведущий Trigger: пред. стр.  •  Стик ◄►: шрифт', READER_W / 2, READER_H - 28);
+      const footHint = state.readerMode === 'manual'
+        ? 'Стик ▲▼: фикс. вергенция Δ (BO/BI)  •  Trigger: стр.  •  Стик ◄►: шрифт'
+        : 'Ведущий Trigger: след. стр.  •  Неведущий Trigger: пред. стр.  •  Стик ◄►: шрифт';
+      ctx.fillText(footHint, READER_W / 2, READER_H - 28);
       ctx.restore();
     }
 
@@ -2827,9 +2939,12 @@
       const offL = getPrismOffsetForEye(1, 1.80);
       const offR = getPrismOffsetForEye(2, 1.80);
       let vShift = 0;
-      if (state.readerMode === 'vergence') {
+      if (state.readerMode === 'vergence' || state.readerMode === 'words_bi') {
         readerState.vergTime += dt;
-        readerState.vergDelta = Math.sin(readerState.vergTime * 0.35) * 7.0;
+        readerState.vergDelta = -(0.5 - 0.5 * Math.cos(readerState.vergTime * 0.35)) * 7.0;
+        vShift = readerState.vergDelta * 0.009;
+      } else if (state.readerMode === 'manual') {
+        readerState.vergDelta = state.readerManualDelta;
         vShift = readerState.vergDelta * 0.009;
       } else {
         readerState.vergDelta = 0;
@@ -2925,6 +3040,169 @@
     }
 
     // =========================================================================
+    // 13.4. МОДУЛЬ 14: ТАБЛИЦА ШУЛЬТЕ VR (ДИХОПТИЧЕСКАЯ L/R И СТЕРЕО 3D)
+    // =========================================================================
+    const schulteGroup = new THREE.Group();
+    schulteGroup.position.set(0, 0, -1.95);
+    workspace.add(schulteGroup);
+
+    const schulteCenterDot = new THREE.Mesh(
+      new THREE.CircleGeometry(0.016, 20),
+      new THREE.MeshBasicMaterial({ color: 0x10b981, fog: false })
+    );
+    schulteCenterDot.position.set(0, 0, 0.08);
+    schulteCenterDot.layers.set(0);
+    schulteGroup.add(schulteCenterDot);
+
+    const schulteState = {
+      gridSize: 5,
+      nextNum: 1,
+      elapsed: 0,
+      finished: false,
+      tiles: []
+    };
+
+    function drawSchulteTileCanvas(ctx, num, tileState, eyeTag) {
+      ctx.clearRect(0, 0, 128, 128);
+      let bg = '#1e293b', border = '#475569', fg = '#f8fafc';
+      if (tileState === 'done') { bg = 'rgba(16, 185, 129, 0.22)'; border = '#10b981'; fg = '#6ee7b7'; }
+      else if (tileState === 'wrong') { bg = 'rgba(239, 68, 68, 0.45)'; border = '#ef4444'; fg = '#ffffff'; }
+      else if (eyeTag === 'L') { border = '#38bdf8'; }
+      else if (eyeTag === 'R') { border = '#f87171'; }
+      ctx.beginPath(); ctx.roundRect(6, 6, 116, 116, 18);
+      ctx.fillStyle = bg; ctx.fill();
+      ctx.strokeStyle = border; ctx.lineWidth = 5; ctx.stroke();
+      ctx.fillStyle = fg;
+      ctx.font = '800 54px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(num), 64, 68);
+    }
+
+    function buildSchulteGrid() {
+      schulteState.tiles.forEach(t => {
+        schulteGroup.remove(t.mesh);
+        if (t.tex) t.tex.dispose();
+        if (t.mat) t.mat.dispose();
+      });
+      schulteState.tiles = [];
+      const N = (state.schulteSubmode === 'classic4') ? 4 : 5;
+      schulteState.gridSize = N;
+      schulteState.nextNum = 1;
+      schulteState.elapsed = 0;
+      schulteState.finished = false;
+
+      const total = N * N;
+      const nums = Array.from({ length: total }, (_, i) => i + 1);
+      for (let i = nums.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [nums[i], nums[j]] = [nums[j], nums[i]];
+      }
+
+      const cellSize = N === 4 ? 0.215 : 0.178;
+      const gap = N === 4 ? 0.028 : 0.022;
+      const step = cellSize + gap;
+      const offset = ((N - 1) * step) / 2;
+      const tileGeo = new THREE.PlaneGeometry(cellSize, cellSize);
+
+      nums.forEach((num, idx) => {
+        const row = Math.floor(idx / N);
+        const col = idx % N;
+        const x = col * step - offset;
+        const y = offset - row * step;
+        let z = 0;
+        let layer = 0;
+        let eyeTag = 'B';
+        if (state.schulteSubmode === 'stereo5') {
+          const depthLevels = [-0.065, 0, 0.065];
+          z = depthLevels[(row + col + num) % 3];
+          layer = 0;
+        } else {
+          const forLeft = (num % 2 === 1);
+          layer = forLeft ? 1 : 2;
+          eyeTag = forLeft ? 'L' : 'R';
+        }
+
+        const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        drawSchulteTileCanvas(ctx, num, 'idle', eyeTag);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false });
+        const mesh = new THREE.Mesh(tileGeo, mat);
+        mesh.position.set(x, y, z);
+        mesh.layers.set(layer);
+        mesh.userData.schulteNum = num;
+        schulteGroup.add(mesh);
+
+        schulteState.tiles.push({ num, mesh, ctx, tex, mat, baseX: x, baseY: y, baseZ: z, layer, eyeTag, done: false, wrongTimer: 0 });
+      });
+      updateSchulteVisuals();
+    }
+
+    function updateSchulteVisuals() {
+      const offL = getPrismOffsetForEye(1, 1.95);
+      const offR = getPrismOffsetForEye(2, 1.95);
+      const cStrong = state.eyeMode === 'both' ? 1.0 : Math.max(0.15, state.contrast / 100);
+      schulteState.tiles.forEach(t => {
+        if (t.layer === 1) {
+          t.mesh.position.set(t.baseX + offL.x, t.baseY + offL.y, t.baseZ);
+          t.mat.opacity = (state.eyeMode === 'right') ? cStrong : 1.0;
+        } else if (t.layer === 2) {
+          t.mesh.position.set(t.baseX + offR.x, t.baseY + offR.y, t.baseZ);
+          t.mat.opacity = (state.eyeMode === 'left') ? cStrong : 1.0;
+        } else {
+          t.mesh.position.set(t.baseX, t.baseY, t.baseZ);
+          t.mat.opacity = 1.0;
+        }
+      });
+    }
+
+    function updateSchulte(dt) {
+      if (!schulteState.finished) schulteState.elapsed += dt;
+      schulteState.tiles.forEach(t => {
+        if (t.wrongTimer > 0) {
+          t.wrongTimer = Math.max(0, t.wrongTimer - dt);
+          if (t.wrongTimer <= 0 && !t.done) {
+            drawSchulteTileCanvas(t.ctx, t.num, 'idle', t.eyeTag);
+            t.tex.needsUpdate = true;
+          }
+        }
+      });
+    }
+
+    function handleSchulteShot() {
+      const meshes = schulteState.tiles.map(t => t.mesh);
+      const hits = raycaster.intersectObjects(meshes);
+      if (!hits.length) return;
+      const num = hits[0].object.userData.schulteNum;
+      const tile = schulteState.tiles.find(t => t.num === num);
+      if (!tile || tile.done) return;
+      const total = schulteState.gridSize * schulteState.gridSize;
+      if (num === schulteState.nextNum) {
+        tile.done = true;
+        drawSchulteTileCanvas(tile.ctx, tile.num, 'done', tile.eyeTag);
+        tile.tex.needsUpdate = true;
+        schulteState.nextNum++;
+        if (schulteState.nextNum > total) {
+          schulteState.finished = true;
+          const sec = Number(schulteState.elapsed.toFixed(1));
+          if (!state.bestSchulteSec || sec < state.bestSchulteSec) { state.bestSchulteSec = sec; saveState(); }
+          staircaseHit(`Таблица пройдена за ${sec}с!`, false);
+          sfx.levelUp(); pulseHaptics('both', 0.55, 65);
+          setTimeout(() => { if (state.mode === 'schulte') { buildSchulteGrid(); updateHUDIfChanged(true); } }, 1400);
+        } else {
+          staircaseHit(`Верно: ${num}! Ищи ${schulteState.nextNum}`, false);
+        }
+      } else {
+        tile.wrongTimer = 0.35;
+        drawSchulteTileCanvas(tile.ctx, tile.num, 'wrong', tile.eyeTag);
+        tile.tex.needsUpdate = true;
+        staircaseMiss(`Нужно число ${schulteState.nextNum}`, false);
+      }
+      updateHUDIfChanged(true);
+    }
+
+    // =========================================================================
     // 14. ИЗОГНУТОЕ ЧЁТКОЕ HD-МЕНЮ (12 МОДУЛЕЙ + v15 НАСТРОЙКИ) И HUD
     // =========================================================================
     function createCurvedPlaneGeometry(width, height, radius = 2.4, widthSegments = 28) {
@@ -2967,13 +3245,14 @@
       { id: 'mode_radar',       label: 'Радар',       x: 729, y: 74,  w: 132, h: 46 },
       { id: 'mode_reader',      label: 'Чтение VR',   x: 870, y: 74,  w: 130, h: 46 },
 
-      // Строка 2: 6 модулей
-      { id: 'mode_gabor',       label: 'Габор cpd',   x: 24,  y: 128, w: 155, h: 46 },
-      { id: 'mode_gabor_zoom',  label: 'Габор-Зум',   x: 188, y: 128, w: 155, h: 46 },
-      { id: 'mode_pinball',     label: 'Пинбол',      x: 352, y: 128, w: 155, h: 46 },
-      { id: 'mode_relax',       label: 'Релаксация',  x: 516, y: 128, w: 155, h: 46 },
-      { id: 'mode_stereo',      label: 'Стерео ″',    x: 680, y: 128, w: 155, h: 46 },
-      { id: 'mode_vergence',    label: 'Вергенция',   x: 844, y: 128, w: 156, h: 46 },
+      // Строка 2: 7 модулей
+      { id: 'mode_gabor',       label: 'Габор cpd',   x: 24,  y: 128, w: 132, h: 46 },
+      { id: 'mode_gabor_zoom',  label: 'Габор-Зум',   x: 165, y: 128, w: 132, h: 46 },
+      { id: 'mode_pinball',     label: 'Пинбол',      x: 306, y: 128, w: 132, h: 46 },
+      { id: 'mode_relax',       label: 'Релаксация',  x: 447, y: 128, w: 132, h: 46 },
+      { id: 'mode_stereo',      label: 'Стерео ″',    x: 588, y: 128, w: 132, h: 46 },
+      { id: 'mode_vergence',    label: 'Вергенция',   x: 729, y: 128, w: 132, h: 46 },
+      { id: 'mode_schulte',     label: 'Шульте VR',   x: 870, y: 128, w: 130, h: 46 },
 
       // Строка 3: Выбор глаза
       { id: 'eye_right', label: 'Слабый: Правый', x: 24,  y: 184, w: 318, h: 44 },
@@ -3039,7 +3318,7 @@
 
       drawRoundedRect(mCtx, 336, 33, 84, 30, 8, 'rgba(56, 189, 248, 0.22)', '#38bdf8', 2);
       mCtx.fillStyle = '#7dd3fc'; mCtx.font = '800 20px sans-serif'; mCtx.textAlign = 'center'; mCtx.textBaseline = 'middle';
-      mCtx.fillText('v16.1', 378, 48);
+      mCtx.fillText('v17.0', 378, 48);
 
       mCtx.fillStyle = '#cbd5e1'; mCtx.font = '600 19px sans-serif'; mCtx.textAlign = 'right';
       mCtx.fillText('B / Y — скрыть или показать меню (автопауза)', 1000, 50);
@@ -3055,6 +3334,12 @@
           } else if (state.mode === 'reader') {
             const ro = READER_MODES.find(r => r.id === state.readerMode) || READER_MODES[0];
             label = ro.label;
+          } else if (state.mode === 'stereo') {
+            const so = STEREO_SUBMODES.find(s => s.id === state.stereoSubmode) || STEREO_SUBMODES[0];
+            label = so.label;
+          } else if (state.mode === 'schulte') {
+            const sc = SCHULTE_SUBMODES.find(s => s.id === state.schulteSubmode) || SCHULTE_SUBMODES[0];
+            label = sc.label;
           } else label = `Пинб: ${state.pinballSpeed}x`;
         }
         if (btn.id === 'vr_theme') label = state.vrTheme === 'grey' ? 'VR: Серый' : 'VR: Космос';
@@ -3194,7 +3479,7 @@
 
     function updateHUDIfChanged(force = false) {
       const secInt = Math.floor(sessionSeconds);
-      const isHeadWarn = headTurnedWarning && (state.mode === 'figure8' || state.mode === 'radar');
+      const isHeadWarn = headTurnedWarning && (state.mode === 'figure8' || state.mode === 'radar' || state.mode === 'schulte');
       const sig = [
         secInt, showBlinkBreak && state.mode !== 'relax', isHeadWarn,
         state.mode, state.eyeMode, state.contrast, state.running, state.menuVisible,
@@ -3205,7 +3490,9 @@
         state.mode === 'gabor_zoom' ? `${state.gaborZoomLevel}_${gaborZoomState.angleIdx}_${gaborZoomState.dirLabel}_${gaborZoomState.currentDist.toFixed(1)}` : '',
         state.mode === 'relax' ? relaxPhaseText : '',
         state.mode === 'vergence' ? `${vergenceState.dir}_${vergenceState.phase}_${vergenceState.demandDelta.toFixed(1)}_${vergenceState.cycloDeg.toFixed(1)}_${vergenceState.vertDelta.toFixed(1)}` : '',
-        state.mode === 'reader' ? `${readerState.pageIdx}_${readerState.vergDelta.toFixed(1)}` : ''
+        state.mode === 'reader' ? `${readerState.pageIdx}_${readerState.vergDelta.toFixed(1)}_${state.readerManualDelta.toFixed(1)}` : '',
+        state.mode === 'stereo' ? `${state.stereoSubmode}_${stereoState.shapeId}_${stereoState.isConvex}` : '',
+        state.mode === 'schulte' ? `${state.schulteSubmode}_${schulteState.nextNum}_${Math.floor(schulteState.elapsed)}` : ''
       ].join('|');
 
       if (!force && sig === lastHudSignature) return;
@@ -3242,7 +3529,14 @@
             extra = `Ур.${state.gaborLevel + 1}/${GABOR_LEVELS.length}  •  ${gl.cpd.toFixed(2)} cpd  •  Контр. Габора: ${Math.round(gl.contrast * 100)}%` + (state.feedbackText ? `  •  ${state.feedbackText}` : '');
           } else if (state.mode === 'stereo') {
             const sl = STEREO_LEVELS[stereoState.levelIdx];
-            extra = `Текущий тест: ${sl.arcsec}″  •  Рекорд: ${state.bestStereoArcsec ? state.bestStereoArcsec + '″' : '—'}` + (state.feedbackText ? `  •  ${state.feedbackText}` : '');
+            const so = STEREO_SUBMODES.find(s => s.id === state.stereoSubmode) || STEREO_SUBMODES[0];
+            const rel = stereoState.isConvex ? 'Выпукл.' : 'Вогнут.';
+            extra = `${so.label} (${stereoState.shapeName}, ${rel})  •  ${sl.arcsec}″  •  Рекорд: ${state.bestStereoArcsec ? state.bestStereoArcsec + '″' : '—'}` + (state.feedbackText ? `  •  ${state.feedbackText}` : '');
+          } else if (state.mode === 'schulte') {
+            const sc = SCHULTE_SUBMODES.find(s => s.id === state.schulteSubmode) || SCHULTE_SUBMODES[0];
+            const total = schulteState.gridSize * schulteState.gridSize;
+            const rec = state.bestSchulteSec ? `${state.bestSchulteSec}с` : '—';
+            extra = `${sc.label}  •  Ищи: ${Math.min(schulteState.nextNum, total)}/${total}  •  Время: ${schulteState.elapsed.toFixed(1)}с  •  Рекорд: ${rec}`;
           } else if (state.mode === 'vergence') {
             const ph = vergenceState.phase === 'ramp_up' ? 'Trigger при ДВОЕНИИ/пропаже L|R' : 'Trigger при СЛИЯНИИ';
             if (state.vergenceSubmode === 'cyclo') {
@@ -3257,7 +3551,9 @@
           } else if (state.mode === 'reader') {
             const fCfg = READER_FONT_SIZES[state.readerFontIdx] || READER_FONT_SIZES[1];
             const rmObj = READER_MODES.find(r => r.id === state.readerMode) || READER_MODES[0];
-            const vTxt = state.readerMode === 'vergence' ? `  •  Волна: ${readerState.vergDelta >= 0 ? 'BO ' : 'BI '}${Math.abs(readerState.vergDelta).toFixed(1)}Δ` : '';
+            const vTxt = (state.readerMode === 'vergence' || state.readerMode === 'words_bi')
+              ? `  •  Волна: BI ${Math.abs(readerState.vergDelta).toFixed(1)}Δ`
+              : (state.readerMode === 'manual' ? `  •  Фикс: ${state.readerManualDelta >= 0 ? 'BO +' : 'BI '}${state.readerManualDelta.toFixed(1)}Δ (Стик ▲▼)` : '');
             extra = `${rmObj.label}  •  Стр. ${readerState.pageIdx + 1}/${readerState.pages.length}  •  Сивцев ${fCfg.sivtsev}${vTxt}`;
           } else if (state.mode === 'gabor_zoom') {
             const gzLvl = GABOR_ZOOM_LEVELS[state.gaborZoomLevel] || GABOR_ZOOM_LEVELS[1];
@@ -3589,6 +3885,7 @@
       if (!state.running || (showBlinkBreak && state.mode !== 'relax')) return;
 
       if (state.mode === 'vergence') { handleVergenceTrigger(); return; }
+      if (state.mode === 'schulte') { handleSchulteShot(); return; }
 
       if (state.mode === 'reader') {
         readerState.pageIdx = (readerState.pageIdx + 1) % Math.max(1, readerState.pages.length);
@@ -3624,7 +3921,8 @@
           } else {
             stereoState.streak = 0;
             if (stereoState.levelIdx > 0) stereoState.levelIdx--;
-            staircaseMiss(`Был сектор: ${STEREO_QUADS[stereoState.targetQuad].name}`, false);
+            const qObj = STEREO_QUADS[stereoState.targetQuad];
+            staircaseMiss(`Был: ${state.stereoSubmode === 'grid2x2' ? qObj.gridName : qObj.name}`, false);
           }
           generateRDSRound();
           updateHUDIfChanged(true);
@@ -3754,6 +4052,14 @@
           const curIdx = READER_MODES.findIndex(r => r.id === state.readerMode);
           state.readerMode = READER_MODES[(curIdx + 1) % READER_MODES.length].id;
           saveState(); renderReaderPages(); updateReaderPrismAndVergence(0);
+        } else if (state.mode === 'stereo') {
+          const curIdx = STEREO_SUBMODES.findIndex(s => s.id === state.stereoSubmode);
+          state.stereoSubmode = STEREO_SUBMODES[(curIdx + 1) % STEREO_SUBMODES.length].id;
+          saveState(); generateRDSRound();
+        } else if (state.mode === 'schulte') {
+          const curIdx = SCHULTE_SUBMODES.findIndex(s => s.id === state.schulteSubmode);
+          state.schulteSubmode = SCHULTE_SUBMODES[(curIdx + 1) % SCHULTE_SUBMODES.length].id;
+          saveState(); buildSchulteGrid();
         } else {
           cyclePinballSpeed(1);
         }
@@ -3805,6 +4111,7 @@
       else if (newMode === 'stereo') { stereoState.levelIdx = 0; stereoState.streak = 0; generateRDSRound(); }
       else if (newMode === 'vergence') { vergenceState.demandDelta = 0; vergenceState.cycloDeg = 0; vergenceState.vertDelta = 0; vergenceState.phase = 'ramp_up'; vergenceState.dir = 'BO'; updateVergenceVisuals(); }
       else if (newMode === 'reader') { paginateReaderText(); renderReaderPages(); updateReaderPrismAndVergence(0); }
+      else if (newMode === 'schulte') { buildSchulteGrid(); }
 
       applyVisualSettings();
     }
@@ -3852,6 +4159,7 @@
       stereoGroup.visible = (state.mode === 'stereo');
       vergenceGroup.visible = (state.mode === 'vergence');
       readerGroup.visible = (state.mode === 'reader');
+      schulteGroup.visible = (state.mode === 'schulte');
       menuMesh.visible = state.menuVisible;
 
       const c = state.eyeMode === 'both' ? 1.0 : (state.contrast / 100);
@@ -3884,7 +4192,7 @@
       gaborZoomMatR.opacity = (state.eyeMode === 'left') ? c : 1.0;
 
       updateShooterVisualPrism(); syncWaveLayersAndPrism(); updateRadarVisualPrism();
-      updateGaborVisualPrism(); updateStereoPrism(); updateVergenceVisuals();
+      updateGaborVisualPrism(); updateStereoPrism(); updateVergenceVisuals(); updateSchulteVisuals();
       if (state.mode === 'reader') { renderReaderPages(); updateReaderPrismAndVergence(0); }
       if (state.mode === 'gabor_zoom') applyGaborZoomEyeTextures();
       if (state.mode === 'pinball') updatePinballLayers();
@@ -3965,7 +4273,11 @@
 
         if (source.handedness === domHand) {
           const ax = gp.axes[2] || 0, ay = gp.axes[3] || 0;
-          if (Math.abs(ay) > 0.5 && stickCooldown <= 0 && state.eyeMode !== 'both') {
+          if (state.mode === 'reader' && state.readerMode === 'manual' && Math.abs(ay) > 0.5 && stickCooldown <= 0) {
+            state.readerManualDelta = THREE.MathUtils.clamp(Number((state.readerManualDelta + (ay < 0 ? 0.5 : -0.5)).toFixed(1)), -20.0, 30.0);
+            stickCooldown = 0.16; saveState(); sfx.click(); pulseHaptics('dominant', 0.18, 18);
+            renderReaderPages(); updateReaderPrismAndVergence(0); drawMenu(); updateHUDIfChanged(true);
+          } else if (Math.abs(ay) > 0.5 && stickCooldown <= 0 && state.eyeMode !== 'both') {
             state.contrast = THREE.MathUtils.clamp(state.contrast + (ay < 0 ? 5 : -5), 10, 100);
             stickCooldown = 0.2; saveState(); sfx.click(); pulseHaptics('dominant', 0.2, 20);
             applyVisualSettings(); drawMenu(); updateHUDIfChanged(true);
@@ -3999,6 +4311,18 @@
             saveState(); paginateReaderText(); renderReaderPages();
             stickCooldown = 0.30; sfx.click(); pulseHaptics('dominant', 0.2, 20);
             updateHUDIfChanged(true);
+          } else if (state.mode === 'stereo' && Math.abs(ax) > 0.65 && stickCooldown <= 0) {
+            const curIdx = STEREO_SUBMODES.findIndex(s => s.id === state.stereoSubmode);
+            state.stereoSubmode = STEREO_SUBMODES[(curIdx + (ax > 0 ? 1 : -1) + STEREO_SUBMODES.length) % STEREO_SUBMODES.length].id;
+            saveState(); generateRDSRound();
+            stickCooldown = 0.35; sfx.click(); pulseHaptics('dominant', 0.22, 25);
+            drawMenu(); updateHUDIfChanged(true);
+          } else if (state.mode === 'schulte' && Math.abs(ax) > 0.65 && stickCooldown <= 0) {
+            const curIdx = SCHULTE_SUBMODES.findIndex(s => s.id === state.schulteSubmode);
+            state.schulteSubmode = SCHULTE_SUBMODES[(curIdx + (ax > 0 ? 1 : -1) + SCHULTE_SUBMODES.length) % SCHULTE_SUBMODES.length].id;
+            saveState(); buildSchulteGrid();
+            stickCooldown = 0.35; sfx.click(); pulseHaptics('dominant', 0.22, 25);
+            drawMenu(); updateHUDIfChanged(true);
           }
 
           const btnA = gp.buttons[4]?.pressed || false;
@@ -4061,9 +4385,9 @@
         if (blinkReminderTimer >= 180) { showBlinkBreak = true; blinkReminderTimer = 0; sfx.warn(); }
       }
 
-      if ((state.mode === 'figure8' || state.mode === 'radar') && isActiveExercise && !showBlinkBreak) {
+      if ((state.mode === 'figure8' || state.mode === 'radar' || state.mode === 'schulte') && isActiveExercise && !showBlinkBreak) {
         xrCam.getWorldDirection(_headDir3D); _headDir3D.normalize();
-        headTurnedWarning = THREE.MathUtils.radToDeg(_headDir3D.angleTo(centerHeadDir)) > 6.5;
+        headTurnedWarning = THREE.MathUtils.radToDeg(_headDir3D.angleTo(centerHeadDir)) > (state.mode === 'schulte' ? 7.5 : 6.5);
       } else headTurnedWarning = false;
 
       if (state.mode === 'figure8' && isActiveExercise && !showBlinkBreak && !headTurnedWarning) {
@@ -4126,6 +4450,8 @@
       if (state.mode === 'relax' && state.running) updateRelaxation(dt);
       if (state.mode === 'vergence' && isActiveExercise && !showBlinkBreak) updateVergence(dt);
       if (state.mode === 'reader' && isActiveExercise && !showBlinkBreak) updateReaderPrismAndVergence(dt);
+      if (state.mode === 'stereo' && isActiveExercise && !showBlinkBreak) updateStereoDynamic(dt);
+      if (state.mode === 'schulte' && isActiveExercise && !showBlinkBreak) updateSchulte(dt);
       if (isActiveExercise && !showBlinkBreak) updateRoutine(dt);
 
       updateHUDIfChanged();
